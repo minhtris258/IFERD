@@ -23,7 +23,7 @@ const connectDB = async (mongoUri) => {
   });
 
   await mongoose.connect(uri, {
-    dbName: 'atb_land',
+    dbName: 'IFERD',
     serverSelectionTimeoutMS: 5000,
   });
 };

@@ -1,24 +1,42 @@
 import 'dotenv/config';
 import express from 'express';
 import mongoose from 'mongoose';
-import cors from 'cors';
-import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
 import morgan from 'morgan';
 
 import { connectDatabase } from './config/db.js';
-import authRoutes from './routes/authRoutes.js';
+import {
+  helmetMiddleware,
+  corsMiddleware,
+  apiLimiter,
+  mongoSanitizeMiddleware,
+} from './middlewares/security.js';
+import { errorHandler } from './middlewares/errorHandler.js';
+import authRoutes from './routes/AuthRoutes.js';
 import userRoutes from './routes/userRoutes.js';
+import postRoutes from './routes/postRoutes.js';
+import categoryRoutes from './routes/categoryRoutes.js';
+import orgRoutes from './routes/orgRoutes.js';
 import uploadRoutes from './routes/uploadRoutes.js';
+import './models/Tag.js';
 
 const app = express();
-const MONGODB_URI = process.env.MONGODB_URI ;
+const MONGODB_URI = process.env.MONGODB_URI;
 
-app.use(helmet());
-app.use(cors({ origin: '*' }));
+app.set('trust proxy', 1);
+
+// Bảo mật & parsing
+app.use(helmetMiddleware);
+app.use(corsMiddleware);
+app.use(apiLimiter);
 app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+app.use(cookieParser());
+app.use(mongoSanitizeMiddleware);
 app.use(morgan('dev'));
 
-app.use(async (req, res, next) => {
+// Đảm bảo kết nối MongoDB khi chạy serverless (Vercel)
+app.use(async (_req, res, next) => {
   try {
     if (mongoose.connection.readyState !== 1) {
       await connectDatabase(MONGODB_URI);
@@ -29,20 +47,29 @@ app.use(async (req, res, next) => {
   }
 });
 
-app.get('/api/health', (req, res) => {
+app.get('/api/health', (_req, res) => {
   res.json({
     status: 'OK',
-    service: ' IFERD-backend',
+    service: 'IFERD-backend',
     dbState: mongoose.connection.readyState === 1 ? 'CONNECTED' : 'DISCONNECTED',
     timestamp: new Date().toISOString(),
   });
 });
 
-app.use('/api', authRoutes);
-app.use('/api', userRoutes);
-app.use('/api/upload', uploadRoutes);
+// Mount routes dưới /api
+app.use('/api/auth', authRoutes);
+app.use('/api/users', userRoutes);
+app.use('/api', postRoutes);
+app.use('/api', categoryRoutes);
+app.use('/api', orgRoutes);
+app.use('/api/uploads', uploadRoutes);
 
+// 404 handler
+app.use((req, res) => {
+  res.status(404).json({ success: false, message: `Không tìm thấy endpoint: ${req.method} ${req.originalUrl}` });
+});
+
+// Error handler tập trung
+app.use(errorHandler);
 
 export default app;
-
-
