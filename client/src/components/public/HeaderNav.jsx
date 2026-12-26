@@ -1,0 +1,165 @@
+import { useState } from 'react';
+import {
+  Home,
+  ChevronDown,
+  Search,
+  Menu,
+  X,
+  LogIn,
+  UserPlus,
+} from 'lucide-react';
+
+const NAV_GROUPS = [
+  {
+    label: 'Giới Thiệu',
+    items: [
+      { text: 'Lịch sử hình thành & phát triển', href: '#about' },
+      { text: 'Sứ mệnh – Tầm nhìn – Giá trị cốt lõi', href: '#about' },
+      { text: 'Chức năng & Nhiệm vụ', href: '#services' },
+      { text: 'Cơ cấu tổ chức', href: '#units' },
+      { text: 'Các nhà khoa học', href: '#about' },
+    ],
+  },
+  {
+    label: 'Khoa Học – Công Nghệ',
+    items: [
+      { text: 'Chương trình – Đề tài – Đề án', href: '#news' },
+      { text: 'Nghiên cứu giáo dục', href: '#about' },
+      { text: 'Nghiên cứu ứng dụng', href: '#about' },
+      { text: 'Giải thưởng khoa học', href: '#news' },
+      { text: 'Công bố khoa học', href: '#news' },
+    ],
+  },
+  {
+    label: 'Giáo Dục & Đào Tạo',
+    items: [
+      { text: 'Trung tâm Đào tạo & tư vấn du học', href: '#training' },
+      { text: 'Trung tâm Giáo dục nghề nghiệp', href: '#training' },
+      { text: 'Trường mầm non', href: '#units' },
+      { text: 'Trung tâm Số hoá dữ liệu', href: '#units' },
+      { text: 'Trung tâm hợp tác phát triển hoà nhập', href: '#units' },
+    ],
+  },
+  {
+    label: 'Thư Viện Số',
+    items: [
+      { text: 'Học liệu', href: '#lms' },
+      { text: 'Tài liệu', href: '#lms' },
+      { text: 'Nghiên cứu khoa học', href: '#news' },
+      { text: 'Cơ sở dữ liệu điện tử', href: '#lms' },
+      { text: 'Tạp chí điện tử', href: '#lms' },
+    ],
+  },
+];
+
+export default function HeaderNav({ searchQuery, onSearchChange, onSearchSubmit, onOpenRegister }) {
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  return (
+    <header className="bg-white shadow-sm sticky top-0 z-40">
+      <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
+        <a href="#" className="flex items-center gap-2.5 shrink-0">
+          <div className="w-10 h-10 rounded-full bg-blue-700 text-white font-bold flex items-center justify-center text-sm">
+            IF
+          </div>
+          <div className="leading-tight">
+            <div className="font-extrabold text-slate-900 text-lg tracking-wide">IFERD</div>
+            <div className="text-[11px] text-slate-500 hidden sm:block">
+              Viện Nghiên cứu &amp; Phát triển Giáo dục
+            </div>
+          </div>
+        </a>
+
+        <div className="flex items-center gap-2">
+          <form
+            onSubmit={onSearchSubmit}
+            className="hidden md:flex items-center bg-slate-100 rounded-full px-3 py-1.5 border border-slate-200"
+          >
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => onSearchChange(e.target.value)}
+              placeholder="Tìm kiếm bài viết, khóa học..."
+              className="bg-transparent text-sm outline-none w-48 lg:w-64"
+            />
+            <button type="submit" className="text-blue-700 pl-2" aria-label="Tìm kiếm">
+              <Search className="w-4 h-4" />
+            </button>
+          </form>
+
+          <button
+            type="button"
+            onClick={onOpenRegister}
+            className="hidden sm:inline-flex items-center gap-1.5 bg-amber-500 hover:bg-amber-600 text-slate-900 font-semibold text-sm px-4 py-2 rounded-full transition"
+          >
+            <UserPlus className="w-4 h-4" />
+            Đăng ký tư vấn
+          </button>
+
+          <a
+            href="/login"
+            className="inline-flex items-center gap-1.5 border border-blue-700 text-blue-700 hover:bg-blue-700 hover:text-white font-semibold text-sm px-4 py-2 rounded-full transition"
+          >
+            <LogIn className="w-4 h-4" />
+            Đăng nhập
+          </a>
+
+          <button
+            type="button"
+            onClick={() => setMobileOpen((prev) => !prev)}
+            className="lg:hidden p-2 rounded-lg border border-slate-200 text-slate-700"
+            aria-label="Mở menu"
+          >
+            {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
+        </div>
+      </div>
+
+      <nav className="hidden lg:block bg-blue-800 text-white">
+        <div className="max-w-7xl mx-auto px-4 flex items-center text-sm font-medium">
+          <a href="#" className="px-4 py-3 hover:bg-blue-700 transition inline-flex items-center gap-1.5">
+            <Home className="w-4 h-4" />
+            Trang Chủ
+          </a>
+          {NAV_GROUPS.map((group) => (
+            <div key={group.label} className="relative group">
+              <button
+                type="button"
+                className="px-4 py-3 hover:bg-blue-700 transition inline-flex items-center gap-1"
+              >
+                {group.label}
+                <ChevronDown className="w-3.5 h-3.5" />
+              </button>
+              <div className="absolute left-0 top-full w-72 bg-white text-slate-700 shadow-xl rounded-b-lg opacity-0 invisible translate-y-2 group-hover:opacity-100 group-hover:visible group-hover:translate-y-0 transition-all duration-200 py-2 z-50">
+                {group.items.map((item) => (
+                  <a
+                    key={item.text}
+                    href={item.href}
+                    className="block px-4 py-2 hover:bg-blue-50 hover:text-blue-700"
+                  >
+                    {item.text}
+                  </a>
+                ))}
+              </div>
+            </div>
+          ))}
+          <a href="#cooperation" className="px-4 py-3 hover:bg-blue-700 transition">Hợp Tác – Liên Kết</a>
+          <a href="#news" className="px-4 py-3 hover:bg-blue-700 transition">Tin Tức</a>
+          <a href="#contact" className="px-4 py-3 hover:bg-blue-700 transition">Liên Hệ</a>
+        </div>
+      </nav>
+
+      {mobileOpen && (
+        <div className="lg:hidden bg-slate-900 text-white px-4 py-3 space-y-2 text-sm">
+          <a href="#about" onClick={() => setMobileOpen(false)} className="block py-1.5 border-b border-white/10">Giới Thiệu</a>
+          <a href="#services" onClick={() => setMobileOpen(false)} className="block py-1.5 border-b border-white/10">Khoa Học – Công Nghệ</a>
+          <a href="#training" onClick={() => setMobileOpen(false)} className="block py-1.5 border-b border-white/10">Giáo Dục &amp; Đào Tạo</a>
+          <a href="#lms" onClick={() => setMobileOpen(false)} className="block py-1.5 border-b border-white/10">Thư Viện Số &amp; LMS</a>
+          <a href="#cooperation" onClick={() => setMobileOpen(false)} className="block py-1.5 border-b border-white/10">Hợp Tác – Liên Kết</a>
+          <a href="#news" onClick={() => setMobileOpen(false)} className="block py-1.5 border-b border-white/10">Tin Tức</a>
+          <a href="#contact" onClick={() => setMobileOpen(false)} className="block py-1.5">Liên Hệ</a>
+        </div>
+      )}
+    </header>
+  );
+}

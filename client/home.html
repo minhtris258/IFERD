@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IFERD - Viện Nghiên cứu và Phát triển Giáo dục</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#1d4ed8',
+              700: '#1e40af',
+              800: '#1e3a8a',
+              900: '#0f2557',
+            },
+            accent: '#f59e0b',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    @keyframes marquee {
+      0% { transform: translateX(0%); }
+      100% { transform: translateX(-50%); }
+    }
+    .animate-marquee {
+      display: flex;
+      width: max-content;
+      animation: marquee 28s linear infinite;
+    }
+    .animate-marquee:hover {
+      animation-play-state: paused;
+    }
+    .dropdown:hover .dropdown-menu {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased">
+
+  <!-- TOP BAR -->
+  <div class="bg-brand-900 text-white text-xs py-2 border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-3 flex-wrap">
+        <span>Giấy phép: <strong>C-38/2011/ĐK-KH&amp;CN</strong></span>
+        <span class="hidden sm:inline opacity-40">|</span>
+        <span>Hotline: <strong>1900 xxxx</strong></span>
+        <span class="hidden sm:inline opacity-40">|</span>
+        <span class="bg-accent/20 text-accent px-2 py-0.5 rounded font-medium">Bản Thử Nghiệm</span>
+      </div>
+      <div class="flex items-center gap-4">
+        <span id="live-clock" class="opacity-90"></span>
+        <a href="#contact" class="hover:text-accent transition">Zalo</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- HEADER & MAIN NAVIGATION -->
+  <header class="bg-white shadow-sm sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
+      <a href="#" class="flex items-center gap-2.5 shrink-0">
+        <div class="w-10 h-10 rounded-full bg-brand-700 text-white font-bold flex items-center justify-center text-sm">
+          IF
+        </div>
+        <div class="leading-tight">
+          <div class="font-extrabold text-brand-900 text-lg tracking-wide">IFERD</div>
+          <div class="text-[11px] text-slate-500 hidden sm:block">Viện Nghiên cứu &amp; Phát triển Giáo dục</div>
+        </div>
+      </a>
+
+      <!-- Search + Auth -->
+      <div class="flex items-center gap-2">
+        <div class="hidden md:flex items-center bg-slate-100 rounded-full px-3 py-1.5 border border-slate-200">
+          <input id="search-input" type="text" placeholder="Tìm kiếm bài viết, khóa học..." class="bg-transparent text-sm outline-none w-48 lg:w-64" />
+          <button onclick="handleSearch()" class="text-brand-700 font-semibold text-sm pl-2">Tìm</button>
+        </div>
+        <button onclick="openModal('register-modal')" class="hidden sm:inline-flex items-center bg-accent hover:bg-amber-600 text-slate-900 font-semibold text-sm px-4 py-2 rounded-full transition">
+          Đăng ký tư vấn
+        </button>
+        <a href="/login" class="inline-flex items-center border border-brand-700 text-brand-700 hover:bg-brand-700 hover:text-white font-semibold text-sm px-4 py-2 rounded-full transition">
+          Đăng nhập
+        </a>
+        <button id="mobile-menu-btn" class="lg:hidden p-2 rounded-lg border border-slate-200 text-slate-700">
+          ☰
+        </button>
+      </div>
+    </div>
+
+    <!-- Desktop Nav -->
+    <nav class="hidden lg:block bg-brand-800 text-white">
+      <div class="max-w-7xl mx-auto px-4 flex items-center text-sm font-medium">
+        <a href="#" class="px-4 py-3 hover:bg-brand-700 transition">🏠 Trang Chủ</a>
+
+        <div class="relative dropdown">
+          <button class="px-4 py-3 hover:bg-brand-700 transition flex items-center gap-1">Giới Thiệu ▾</button>
+          <div class="dropdown-menu absolute left-0 top-full w-64 bg-white text-slate-700 shadow-xl rounded-b-lg opacity-0 invisible translate-y-2 transition-all duration-200 py-2 z-50">
+            <a href="#about" class="block px-4 py-2 hover:bg-brand-50 hover:text-brand-700">Lịch sử hình thành &amp; phát triển</a>
+            <a href="#about" class="block px-4 py-2 hover:bg-brand-50 hover:text-brand-700">Sứ mệnh – Tầm nhìn – Giá trị cốt lõi</a>
+            <a href="#services" class="block px-4 py-2 hover:bg-brand-50 hover:text-brand-700">Chức năng &amp; Nhiệm vụ</a>
+            <a href="#units" class="block px-4 py-2 hover:bg-brand-50 hover:text-brand-700">Cơ cấu tổ chức</a>
+            <a href="#about" class="block px-4 py-2 hover:bg-brand-50 hover:text-brand-700">Các nhà khoa học</a>
+          </div>
+        </div>
+
+        <div class="relative dropdown">
+          <button class="px-4 py-3 hover:bg-brand-700 transition flex items-center gap-1">Khoa Học – Công Nghệ ▾</button>
+          <div class="dropdown-menu absolute left-0 top-full w-64 bg-white text-slate-700 shadow-xl rounded-b-lg opacity-0 invisible translate-y-2 transition-all duration-200 py-2 z-50">
+            <a href="#news" class="block px-4 py-2 hover:bg-brand-50 hover:text-brand-700">Chương trình – Đề tài – Đề án</a>
+            <a href="#about" class="block px-4 py-2 hover:bg-brand-50 hover:text-brand-700">Nghiên cứu giáo dục</a>
+            <a href="#about" class="block px-4 py-2 hover:bg-brand-50 hover:text-brand-700">Nghiên cứu ứng dụng</a>
+            <a href="#news" class="block px-4 py-2 hover:bg-brand-50 hover:text-brand-700">Giải thưởng khoa học</a>
+            <a href="#news" class="block px-4 py-2 hover:bg-brand-50 hover:text-brand-700">Công bố khoa học</a>
+          </div>
+        </div>
+
+        <div class="relative dropdown">
+          <button class="px-4 py-3 hover:bg-brand-700 transition flex items-center gap-1">Giáo Dục &amp; Đào Tạo ▾</button>
+          <div class="dropdown-menu absolute left-0 top-full w-72 bg-white text-slate-700 shadow-xl rounded-b-lg opacity-0 invisible translate-y-2 transition-all duration-200 py-2 z-50">
+            <a href="#training" class="block px-4 py-2 hover:bg-brand-50 hover:text-brand-700">Trung tâm Đào tạo &amp; tư vấn du học</a>
+            <a href="#training" class="block px-4 py-2 hover:bg-brand-50 hover:text-brand-700">Trung tâm Giáo dục nghề nghiệp</a>
+            <a href="#units" class="block px-4 py-2 hover:bg-brand-50 hover:text-brand-700">Trường mầm non</a>
+            <a href="#units" class="block px-4 py-2 hover:bg-brand-50 hover:text-brand-700">Trung tâm Số hoá dữ liệu</a>
+            <a href="#units" class="block px-4 py-2 hover:bg-brand-50 hover:text-brand-700">Trung tâm hợp tác phát triển hoà nhập</a>
+          </div>
+        </div>
+
+        <div class="relative dropdown">
+          <button class="px-4 py-3 hover:bg-brand-700 transition flex items-center gap-1">Thư Viện Số ▾</button>
+          <div class="dropdown-menu absolute left-0 top-full w-56 bg-white text-slate-700 shadow-xl rounded-b-lg opacity-0 invisible translate-y-2 transition-all duration-200 py-2 z-50">
+            <a href="#lms" class="block px-4 py-2 hover:bg-brand-50 hover:text-brand-700">Học liệu</a>
+            <a href="#lms" class="block px-4 py-2 hover:bg-brand-50 hover:text-brand-700">Tài liệu</a>
+            <a href="#news" class="block px-4 py-2 hover:bg-brand-50 hover:text-brand-700">Nghiên cứu khoa học</a>
+            <a href="#lms" class="block px-4 py-2 hover:bg-brand-50 hover:text-brand-700">Cơ sở dữ liệu điện tử</a>
+            <a href="#lms" class="block px-4 py-2 hover:bg-brand-50 hover:text-brand-700">Tạp chí điện tử</a>
+          </div>
+        </div>
+
+        <a href="#cooperation" class="px-4 py-3 hover:bg-brand-700 transition">Hợp Tác – Liên Kết</a>
+        <a href="#news" class="px-4 py-3 hover:bg-brand-700 transition">Tin Tức</a>
+        <a href="#contact" class="px-4 py-3 hover:bg-brand-700 transition">Liên Hệ</a>
+      </div>
+    </nav>
+
+    <!-- Mobile Nav -->
+    <div id="mobile-menu" class="hidden lg:hidden bg-brand-900 text-white px-4 py-3 space-y-2 text-sm">
+      <a href="#about" class="block py-1.5 border-b border-white/10">Giới Thiệu</a>
+      <a href="#services" class="block py-1.5 border-b border-white/10">Khoa Học – Công Nghệ</a>
+      <a href="#training" class="block py-1.5 border-b border-white/10">Giáo Dục &amp; Đào Tạo</a>
+      <a href="#lms" class="block py-1.5 border-b border-white/10">Thư Viện Số &amp; LMS</a>
+      <a href="#cooperation" class="block py-1.5 border-b border-white/10">Hợp Tác – Liên Kết</a>
+      <a href="#news" class="block py-1.5 border-b border-white/10">Tin Tức</a>
+      <a href="#contact" class="block py-1.5">Liên Hệ</a>
+    </div>
+  </header>
+
+  <!-- HERO SLIDER -->
+  <section class="relative bg-gradient-to-r from-brand-900 via-brand-800 to-brand-700 text-white overflow-hidden">
+    <div class="absolute inset-0 opacity-10 bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:20px_20px]"></div>
+    <div class="max-w-7xl mx-auto px-4 py-16 md:py-24 relative z-10 grid md:grid-cols-2 gap-8 items-center">
+      <div>
+        <span class="inline-block bg-white/15 backdrop-blur px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider mb-4">
+          Viện Nghiên cứu và Phát triển Giáo dục (IFERD)
+        </span>
+        <h1 id="hero-title" class="text-3xl md:text-5xl font-extrabold leading-tight mb-4">
+          VIỆN NGHIÊN CỨU VÀ PHÁT TRIỂN GIÁO DỤC
+        </h1>
+        <p id="hero-subtitle" class="text-base md:text-lg text-blue-100 mb-8 max-w-xl">
+          Nghiên cứu – Giáo dục – Đổi mới – Kết nối
+        </p>
+        <div class="flex flex-wrap gap-3">
+          <button onclick="openModal('register-modal')" class="bg-accent hover:bg-amber-600 text-slate-900 font-bold px-6 py-3 rounded-lg shadow transition">
+            ĐĂNG KÝ NGAY
+          </button>
+          <a href="#about" class="bg-white/10 hover:bg-white/20 border border-white/30 text-white font-semibold px-6 py-3 rounded-lg transition">
+            Tìm Hiểu Thêm
+          </a>
+        </div>
+
+        <!-- Stats -->
+        <div class="grid grid-cols-3 gap-4 mt-10 pt-8 border-t border-white/15 max-w-md">
+          <div>
+            <div class="text-2xl md:text-3xl font-extrabold text-accent">30+</div>
+            <div class="text-xs text-blue-100">Đối tác</div>
+          </div>
+          <div>
+            <div class="text-2xl md:text-3xl font-extrabold text-accent">10+</div>
+            <div class="text-xs text-blue-100">Khóa học</div>
+          </div>
+          <div>
+            <div class="text-2xl md:text-3xl font-extrabold text-accent">5+</div>
+            <div class="text-xs text-blue-100">Trung Tâm</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hidden md:flex justify-center">
+        <div class="w-full max-w-md bg-white/10 backdrop-blur border border-white/20 rounded-2xl p-6 shadow-2xl">
+          <div class="h-56 rounded-xl bg-gradient-to-br from-blue-400/30 to-indigo-900/50 flex flex-col items-center justify-center text-center p-6 border border-white/10">
+            <div class="text-5xl mb-3">🎓</div>
+            <div class="font-bold text-lg">Hệ sinh thái Giáo dục &amp; Nghiên cứu</div>
+            <p class="text-xs text-blue-100 mt-1">Thay ảnh Hero tại đây (bg-hero-5)</p>
+          </div>
+          <div class="flex justify-between items-center mt-4">
+            <button onclick="prevSlide()" class="px-3 py-1.5 rounded bg-white/15 hover:bg-white/25 text-sm">‹ Trước</button>
+            <span id="slide-indicator" class="text-xs text-blue-100">1 / 2</span>
+            <button onclick="nextSlide()" class="px-3 py-1.5 rounded bg-white/15 hover:bg-white/25 text-sm">Sau ›</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BREAKING NEWS TICKER -->
+  <div class="bg-white border-b border-slate-200 overflow-hidden">
+    <div class="max-w-7xl mx-auto px-4 flex items-center h-11">
+      <span class="bg-red-600 text-white text-xs font-bold px-3 py-1 rounded shrink-0 mr-4">Tin mới nhất</span>
+      <div class="overflow-hidden flex-1">
+        <div class="animate-marquee text-sm text-slate-700 gap-10">
+          <a href="#news" class="hover:text-brand-700 whitespace-nowrap">• Người lao động đi làm vào ngày lễ Quốc khánh 2/9 năm 2026 được trả lương như thế nào?</a>
+          <a href="#news" class="hover:text-brand-700 whitespace-nowrap">• Đề xuất lịch nghỉ Tết Nguyên đán 2027: Doanh nghiệp có áp dụng theo khối Nhà nước?</a>
+          <a href="#news" class="hover:text-brand-700 whitespace-nowrap">• Hỗ trợ đào tạo, bồi dưỡng nâng cao kỹ năng nghề cho người lao động tham gia BHTN</a>
+          <a href="#news" class="hover:text-brand-700 whitespace-nowrap">• Câu lạc bộ HR tổ chức đào tạo văn hóa nội bộ &amp; định hướng nghề nghiệp</a>
+          <a href="#news" class="hover:text-brand-700 whitespace-nowrap">• Người lao động đi làm vào ngày lễ Quốc khánh 2/9 năm 2026 được trả lương như thế nào?</a>
+          <a href="#news" class="hover:text-brand-700 whitespace-nowrap">• Đề xuất lịch nghỉ Tết Nguyên đán 2027: Doanh nghiệp có áp dụng theo khối Nhà nước?</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- NEWS & ANNOUNCEMENTS -->
+  <section id="news" class="max-w-7xl mx-auto px-4 py-14">
+    <div class="grid lg:grid-cols-3 gap-8">
+      <!-- Featured Post -->
+      <article class="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden flex flex-col">
+        <div class="h-60 bg-gradient-to-br from-brand-800 to-blue-500 flex items-end p-6 text-white">
+          <span class="bg-accent text-slate-900 text-xs font-bold px-3 py-1 rounded-full">06/10/2026 • Nổi bật</span>
+        </div>
+        <div class="p-6 flex-1 flex flex-col">
+          <h2 class="text-xl md:text-2xl font-bold text-brand-900 mb-3 hover:text-brand-700">
+            Người lao động đi làm vào ngày lễ Quốc khánh 2/9 năm 2026 được trả lương như thế nào?
+          </h2>
+          <p class="text-slate-600 text-sm leading-relaxed mb-5 flex-1">
+            Căn cứ theo Điều 98 và Điều 112 Bộ luật Lao động 2019, quy định về lịch nghỉ và tiền lương dịp Quốc khánh 2/9/2026 được áp dụng theo mức lương làm thêm giờ ngày lễ...
+          </p>
+          <a href="#contact" class="inline-flex items-center text-brand-700 font-semibold text-sm hover:underline">
+            Đọc bài viết →
+          </a>
+        </div>
+      </article>
+
+      <!-- Side Lists -->
+      <div class="space-y-6">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-5">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+            <h3 class="font-bold text-brand-900 uppercase text-sm">Tin Tức – Sự Kiện</h3>
+            <a href="#news" class="text-xs text-brand-700 hover:underline">Xem tất cả</a>
+          </div>
+          <div class="space-y-4">
+            <a href="#news" class="block group">
+              <div class="text-xs text-slate-400 mb-1">06/10/2026</div>
+              <div class="text-sm font-semibold text-slate-800 group-hover:text-brand-700">
+                Đề xuất lịch nghỉ Tết Nguyên đán 2027: Doanh nghiệp có áp dụng theo khối Nhà nước?
+              </div>
+            </a>
+            <a href="#news" class="block group border-t border-slate-100 pt-3">
+              <div class="text-xs text-slate-400 mb-1">05/10/2026</div>
+              <div class="text-sm font-semibold text-slate-800 group-hover:text-brand-700">
+                Câu lạc bộ HR tổ chức đào tạo văn hóa nội bộ giúp nhân viên gắn kết
+              </div>
+            </a>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-5">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+            <h3 class="font-bold text-brand-900 uppercase text-sm">Thông Báo</h3>
+            <a href="#news" class="text-xs text-brand-700 hover:underline">Xem tất cả</a>
+          </div>
+          <ul class="space-y-3 text-sm text-slate-700">
+            <li class="flex gap-2"><span class="text-accent font-bold">•</span> <a href="#news" class="hover:text-brand-700">Người lao động đi làm vào ngày lễ Quốc khánh 2/9 năm 2026 được trả lương như thế nào?</a></li>
+            <li class="flex gap-2"><span class="text-accent font-bold">•</span> <a href="#training" class="hover:text-brand-700">Thông báo tuyển sinh các khóa bồi dưỡng &amp; ngoại ngữ quý I</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ABOUT / LĨNH VỰC HOẠT ĐỘNG -->
+  <section id="about" class="bg-white py-16 border-y border-slate-200">
+    <div class="max-w-7xl mx-auto px-4">
+      <div class="text-center max-w-2xl mx-auto mb-12">
+        <span class="text-brand-700 font-bold text-xs uppercase tracking-widest">Giới thiệu về IFERD</span>
+        <h2 class="text-2xl md:text-3xl font-extrabold text-brand-900 mt-2">Lĩnh Vực Hoạt Động Trọng Tâm</h2>
+      </div>
+      <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div class="p-5 rounded-xl bg-slate-50 border border-slate-100 hover:shadow-md transition">
+          <div class="text-3xl mb-3">🔬</div>
+          <h3 class="font-bold text-brand-900 mb-2">Nghiên cứu khoa học &amp; Giáo dục</h3>
+          <p class="text-sm text-slate-600">Nghiên cứu lý luận, thực tiễn và ứng dụng khoa học giáo dục, góp phần phát triển tri thức và nâng cao chất lượng giáo dục.</p>
+        </div>
+        <div class="p-5 rounded-xl bg-slate-50 border border-slate-100 hover:shadow-md transition">
+          <div class="text-3xl mb-3">🎓</div>
+          <h3 class="font-bold text-brand-900 mb-2">Đào tạo</h3>
+          <p class="text-sm text-slate-600">Phát triển các chương trình đào tạo và chia sẻ tri thức.</p>
+        </div>
+        <div class="p-5 rounded-xl bg-slate-50 border border-slate-100 hover:shadow-md transition">
+          <div class="text-3xl mb-3">💡</div>
+          <h3 class="font-bold text-brand-900 mb-2">Đổi mới</h3>
+          <p class="text-sm text-slate-600">Khuyến khích sáng kiến và các mô hình giáo dục mới.</p>
+        </div>
+        <div class="p-5 rounded-xl bg-slate-50 border border-slate-100 hover:shadow-md transition">
+          <div class="text-3xl mb-3">🤝</div>
+          <h3 class="font-bold text-brand-900 mb-2">Kết nối</h3>
+          <p class="text-sm text-slate-600">Kết nối chuyên gia, tổ chức và cộng đồng.</p>
+        </div>
+        <div class="p-5 rounded-xl bg-slate-50 border border-slate-100 hover:shadow-md transition">
+          <div class="text-3xl mb-3">💻</div>
+          <h3 class="font-bold text-brand-900 mb-2">Thông tin khoa học và công nghệ</h3>
+          <p class="text-sm text-slate-600">Tra cứu, chỉ dẫn thông tin khoa học và công nghệ, hỗ trợ khai thác tài liệu phục vụ nghiên cứu và học tập.</p>
+        </div>
+        <div class="p-5 rounded-xl bg-slate-50 border border-slate-100 hover:shadow-md transition">
+          <div class="text-3xl mb-3">🌐</div>
+          <h3 class="font-bold text-brand-900 mb-2">Ngôn ngữ và tư vấn du học</h3>
+          <p class="text-sm text-slate-600">Phát triển đào tạo ngoại ngữ, tư vấn và hỗ trợ người học tìm hiểu cơ hội học tập quốc tế.</p>
+        </div>
+        <div class="p-5 rounded-xl bg-slate-50 border border-slate-100 hover:shadow-md transition">
+          <div class="text-3xl mb-3">📊</div>
+          <h3 class="font-bold text-brand-900 mb-2">Số hóa dữ liệu giáo dục</h3>
+          <p class="text-sm text-slate-600">Số hóa tài liệu, phát triển dữ liệu và ứng dụng công nghệ phục vụ nghiên cứu, quản lý và giáo dục.</p>
+        </div>
+        <div class="p-5 rounded-xl bg-slate-50 border border-slate-100 hover:shadow-md transition">
+          <div class="text-3xl mb-3">🧩</div>
+          <h3 class="font-bold text-brand-900 mb-2">Giáo dục hòa nhập và mầm non</h3>
+          <p class="text-sm text-slate-600">Nghiên cứu, hỗ trợ phát triển giáo dục hòa nhập và ứng dụng mô hình giáo dục mầm non thực nghiệm.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SERVICES -->
+  <section id="services" class="max-w-7xl mx-auto px-4 py-16">
+    <div class="text-center max-w-2xl mx-auto mb-12">
+      <span class="text-brand-700 font-bold text-xs uppercase tracking-widest">Lĩnh vực hoạt động</span>
+      <h2 class="text-2xl md:text-3xl font-extrabold text-brand-900 mt-2">Các Mảng Dịch Vụ Của IFERD</h2>
+    </div>
+    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 flex flex-col">
+        <h3 class="font-bold text-lg text-brand-900 mb-2">Nghiên cứu</h3>
+        <p class="text-sm text-slate-600 flex-1 mb-4">Nghiên cứu khoa học, nghiên cứu ứng dụng và triển khai các chương trình giáo dục và phát triển nguồn nhân lực.</p>
+        <a href="#contact" class="text-sm font-semibold text-brand-700 hover:underline">Xem thêm →</a>
+      </div>
+      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 flex flex-col">
+        <h3 class="font-bold text-lg text-brand-900 mb-2">Tập huấn</h3>
+        <p class="text-sm text-slate-600 flex-1 mb-4">Tổ chức các chương trình tập huấn, bồi dưỡng và nâng cao năng lực chuyên môn cho cá nhân, tổ chức và doanh nghiệp.</p>
+        <a href="#contact" class="text-sm font-semibold text-brand-700 hover:underline">Xem thêm →</a>
+      </div>
+      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 flex flex-col">
+        <h3 class="font-bold text-lg text-brand-900 mb-2">Tư vấn</h3>
+        <p class="text-sm text-slate-600 flex-1 mb-4">Tư vấn chuyên môn, tư vấn giáo dục, đào tạo và phát triển giải pháp phù hợp với nhu cầu đối tác.</p>
+        <a href="#contact" class="text-sm font-semibold text-brand-700 hover:underline">Xem thêm →</a>
+      </div>
+      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 flex flex-col">
+        <h3 class="font-bold text-lg text-brand-900 mb-2">Dịch vụ thông tin</h3>
+        <p class="text-sm text-slate-600 flex-1 mb-4">Cung cấp, khai thác và phát triển dịch vụ thông tin, dữ liệu hỗ trợ hoạt động giáo dục và nghiên cứu.</p>
+        <a href="#contact" class="text-sm font-semibold text-brand-700 hover:underline">Xem thêm →</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- UNITS & TRAINING INFO -->
+  <section id="units" class="bg-brand-900 text-white py-16">
+    <div class="max-w-7xl mx-auto px-4">
+      <div class="text-center max-w-2xl mx-auto mb-12">
+        <h2 class="text-2xl md:text-3xl font-extrabold">Các Đơn Vị Thành Viên &amp; Trực Thuộc</h2>
+        <p class="text-blue-200 text-sm mt-2">Đổi mới sáng tạo – Trách nhiệm quốc gia – Phát triển bền vững</p>
+      </div>
+      <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div class="bg-white/10 backdrop-blur border border-white/15 rounded-xl p-5">
+          <h3 class="font-bold text-accent mb-1">Trường mầm non</h3>
+          <p class="text-sm text-blue-100">Cơ sở giáo dục mầm non đạt chuẩn.</p>
+        </div>
+        <div class="bg-white/10 backdrop-blur border border-white/15 rounded-xl p-5">
+          <h3 class="font-bold text-accent mb-1">Trung tâm đào tạo trực thuộc</h3>
+          <ul class="text-sm text-blue-100 space-y-1 mt-2">
+            <li>• Trung tâm ngoại ngữ &amp; tư vấn du học</li>
+            <li>• Trung tâm số hóa dữ liệu</li>
+            <li>• Trung tâm giáo dục nghề nghiệp</li>
+            <li>• Trung tâm giáo dục hòa nhập</li>
+          </ul>
+        </div>
+        <div class="bg-white/10 backdrop-blur border border-white/15 rounded-xl p-5">
+          <h3 class="font-bold text-accent mb-1">Viện nghiên cứu</h3>
+          <p class="text-sm text-blue-100">Nghiên cứu ứng dụng &amp; phát triển khoa học.</p>
+        </div>
+        <div class="bg-white/10 backdrop-blur border border-white/15 rounded-xl p-5">
+          <h3 class="font-bold text-accent mb-1">Trường trực thuộc</h3>
+          <ul class="text-sm text-blue-100 space-y-1 mt-2">
+            <li>• Trường Quản trị và Kinh doanh</li>
+            <li>• Trường Quốc tế</li>
+            <li>• Trường Khoa học liên ngành và Nghệ thuật</li>
+          </ul>
+        </div>
+        <div class="bg-white/10 backdrop-blur border border-white/15 rounded-xl p-5">
+          <h3 class="font-bold text-accent mb-1">Đơn vị phục vụ, dịch vụ</h3>
+          <ul class="text-sm text-blue-100 space-y-1 mt-2">
+            <li>• Thư viện và tri thức số</li>
+            <li>• Tạp chí khoa học</li>
+            <li>• Đánh giá Nghiên cứu</li>
+          </ul>
+        </div>
+        <div class="bg-white/10 backdrop-blur border border-white/15 rounded-xl p-5">
+          <h3 class="font-bold text-accent mb-1">Đơn vị khác</h3>
+          <p class="text-sm text-blue-100">Các tổ chức &amp; đối tác trực thuộc.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TRAINING & STUDY ABROAD -->
+  <section id="training" class="max-w-7xl mx-auto px-4 py-16">
+    <div class="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4">
+      <div>
+        <span class="text-brand-700 font-bold text-xs uppercase tracking-widest">Trung tâm Giáo dục Nghề nghiệp trực thuộc IFERD</span>
+        <h2 class="text-2xl md:text-3xl font-extrabold text-brand-900 mt-1">Đào Tạo &amp; Du Học</h2>
+      </div>
+      <button onclick="openModal('register-modal')" class="bg-accent hover:bg-amber-600 text-slate-900 font-bold px-5 py-2.5 rounded-lg text-sm transition self-start md:self-auto">
+        Đăng ký học ngay
+      </button>
+    </div>
+
+    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+        <h3 class="font-bold text-brand-900 mb-3">Khoa Nghề Sơ Cấp</h3>
+        <ul class="text-sm text-slate-600 space-y-2">
+          <li>• Điều dưỡng &amp; Chăm sóc</li>
+          <li>• Đầu bếp &amp; Nhà hàng</li>
+          <li>• Ô tô &amp; Cơ điện tử</li>
+        </ul>
+      </div>
+      <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+        <h3 class="font-bold text-brand-900 mb-3">Khoa Ngoại Ngữ</h3>
+        <ul class="text-sm text-slate-600 space-y-2">
+          <li>• Tiếng Anh giao tiếp</li>
+          <li>• Luyện thi IELTS (5.5 – 6.5+)</li>
+          <li>• Tiếng Anh chuyên ngành</li>
+        </ul>
+      </div>
+      <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+        <h3 class="font-bold text-brand-900 mb-3">Tư Vấn Du Học</h3>
+        <ul class="text-sm text-slate-600 space-y-2">
+          <li>• Du học Đức, Nhật Bản</li>
+          <li>• Du học Hàn Quốc, Úc</li>
+          <li>• Định hướng trước khi bay</li>
+        </ul>
+      </div>
+      <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+        <h3 class="font-bold text-brand-900 mb-3">Khảo Thí Kỹ Năng</h3>
+        <ul class="text-sm text-slate-600 space-y-2">
+          <li>• Đánh giá Kỹ năng nghề QG</li>
+          <li>• Tra cứu chứng chỉ online</li>
+          <li>• Thi thử lý thuyết chuẩn</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- LMS PORTAL -->
+  <section id="lms" class="bg-gradient-to-br from-brand-50 to-white py-16 border-y border-slate-200">
+    <div class="max-w-7xl mx-auto px-4">
+      <div class="flex flex-wrap items-center justify-between gap-4 mb-10">
+        <div>
+          <span class="text-amber-600 font-bold text-xs uppercase tracking-widest">🔶 Cổng Đào Tạo Trực Tuyến</span>
+          <h2 class="text-2xl md:text-3xl font-extrabold text-brand-900 mt-1">LMS.IFERD.EDU.VN</h2>
+        </div>
+        <button onclick="openModal('register-modal')" class="bg-brand-800 hover:bg-brand-700 text-white font-semibold px-5 py-2.5 rounded-lg text-sm transition">
+          Đăng Nhập / Đăng Ký LMS
+        </button>
+      </div>
+      <div class="grid md:grid-cols-3 gap-6">
+        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+          <div class="text-xs font-bold text-brand-700 uppercase mb-2">Danh mục 1</div>
+          <h3 class="font-bold text-lg text-brand-900 mb-2">Luyện đề &amp; thi trực tuyến</h3>
+          <p class="text-sm text-slate-600 mb-4">Tiếng Anh giao tiếp ứng dụng, Luyện thi IELTS chuyên sâu (5.5–6.5), Tiếng Anh chuyên ngành.</p>
+          <a href="#contact" class="text-sm font-semibold text-brand-700 hover:underline">Xem khóa học →</a>
+        </div>
+        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+          <div class="text-xs font-bold text-brand-700 uppercase mb-2">Danh mục 2</div>
+          <h3 class="font-bold text-lg text-brand-900 mb-2">Giáo dục nghề nghiệp sơ cấp</h3>
+          <p class="text-sm text-slate-600 mb-4">Lý thuyết Điều dưỡng &amp; Sức khỏe quốc tế, Kỹ thuật Chế biến món ăn &amp; Quản trị NH.</p>
+          <a href="#contact" class="text-sm font-semibold text-brand-700 hover:underline">Xem khóa học →</a>
+        </div>
+        <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+          <div class="text-xs font-bold text-brand-700 uppercase mb-2">Danh mục 3</div>
+          <h3 class="font-bold text-lg text-brand-900 mb-2">Đánh giá năng lực mọi lứa tuổi</h3>
+          <p class="text-sm text-slate-600 mb-4">Ngân hàng đề thi thử IELTS (tự động đảo đề), sát hạch lý thuyết Kỹ năng nghề Quốc gia.</p>
+          <a href="#contact" class="text-sm font-semibold text-brand-700 hover:underline">Xem khóa học →</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- COOPERATION -->
+  <section id="cooperation" class="max-w-7xl mx-auto px-4 py-16">
+    <div class="text-center max-w-2xl mx-auto mb-12">
+      <h2 class="text-2xl md:text-3xl font-extrabold text-brand-900">Hợp Tác &amp; Phát Triển</h2>
+      <p class="text-slate-600 text-sm mt-2">Kết nối tri thức kiến tạo tương lai bền vững</p>
+    </div>
+    <div class="grid md:grid-cols-3 gap-6">
+      <div class="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm">
+        <span class="text-xs font-bold text-brand-700 uppercase">Hợp tác chiến lược</span>
+        <h3 class="font-bold text-lg text-brand-900 mt-1 mb-2">Chiến lược trọng điểm</h3>
+        <p class="text-sm text-slate-600">Mở rộng mạng lưới hợp tác toàn diện cùng các đối tác trong nước và quốc tế.</p>
+      </div>
+      <div class="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm">
+        <span class="text-xs font-bold text-brand-700 uppercase">Đổi mới sáng tạo</span>
+        <h3 class="font-bold text-lg text-brand-900 mt-1 mb-2">Chuyển đổi số giáo dục</h3>
+        <p class="text-sm text-slate-600">Nâng cao chất lượng giảng dạy thông qua các nền tảng công nghệ thông minh hiện đại.</p>
+      </div>
+      <div class="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm">
+        <span class="text-xs font-bold text-brand-700 uppercase">Phát triển bền vững</span>
+        <h3 class="font-bold text-lg text-brand-900 mt-1 mb-2">Nguồn nhân lực chất lượng cao</h3>
+        <p class="text-sm text-slate-600">Trang bị đầy đủ kỹ năng và tư duy hội nhập toàn cầu cho thế hệ trẻ.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTACT FORM -->
+  <section id="contact" class="bg-white py-16 border-t border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 grid lg:grid-cols-2 gap-10 items-start">
+      <div>
+        <span class="text-brand-700 font-bold text-xs uppercase tracking-widest">Kết nối với IFERD</span>
+        <h2 class="text-2xl md:text-3xl font-extrabold text-brand-900 mt-2 mb-4">Liên Hệ Với IFERD</h2>
+        <p class="text-slate-600 text-sm mb-6">
+          Mọi thắc mắc về chương trình đào tạo, hợp tác nghiên cứu hoặc tư vấn chuyên môn, xin vui lòng liên hệ với chúng tôi.
+        </p>
+        <div class="space-y-3 text-sm text-slate-700 bg-slate-50 p-6 rounded-2xl border border-slate-100">
+          <p><strong>Đơn vị:</strong> Viện Nghiên cứu và Phát triển Giáo dục (IFERD)</p>
+          <p><strong>Giấy phép:</strong> Số C-38/2011/ĐK-KH&amp;CN do Sở KH&amp;CN Hà Nội cấp</p>
+          <p><strong>Trụ sở chính:</strong> Số nhà 17, ngõ 376/35 đường Bưởi, phường Vĩnh Phúc, quận Ba Đình, TP. Hà Nội</p>
+          <p><strong>Người đứng đầu:</strong> Giám đốc — Ông Bùi Anh Tuấn</p>
+        </div>
+      </div>
+
+      <form onsubmit="handleContactSubmit(event)" class="bg-slate-50 p-6 md:p-8 rounded-2xl border border-slate-200 space-y-4">
+        <h3 class="font-bold text-lg text-brand-900">Gửi Form Hỗ Trợ</h3>
+        <div class="grid sm:grid-cols-2 gap-4">
+          <input required type="text" placeholder="Họ và tên *" class="w-full px-4 py-2.5 rounded-lg border border-slate-300 text-sm outline-none focus:border-brand-700" />
+          <input required type="email" placeholder="Địa chỉ Email *" class="w-full px-4 py-2.5 rounded-lg border border-slate-300 text-sm outline-none focus:border-brand-700" />
+        </div>
+        <div class="grid sm:grid-cols-2 gap-4">
+          <input type="tel" placeholder="Số điện thoại" class="w-full px-4 py-2.5 rounded-lg border border-slate-300 text-sm outline-none focus:border-brand-700" />
+          <input type="text" placeholder="Tiêu đề" class="w-full px-4 py-2.5 rounded-lg border border-slate-300 text-sm outline-none focus:border-brand-700" />
+        </div>
+        <textarea required rows="4" placeholder="Nội dung tư vấn *" class="w-full px-4 py-2.5 rounded-lg border border-slate-300 text-sm outline-none focus:border-brand-700"></textarea>
+        <button type="submit" class="w-full bg-brand-800 hover:bg-brand-700 text-white font-bold py-3 rounded-lg transition">
+          GỬI YÊU CẦU
+        </button>
+        <p class="text-xs text-slate-500 text-center">Thông tin của bạn được bảo mật.</p>
+      </form>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="bg-brand-900 text-blue-100 py-12 text-sm">
+    <div class="max-w-7xl mx-auto px-4 grid sm:grid-cols-2 lg:grid-cols-4 gap-8">
+      <div>
+        <div class="font-extrabold text-white text-xl mb-2">IFERD</div>
+        <p class="text-xs leading-relaxed">
+          Viện Nghiên cứu và Phát triển Giáo dục (IFERD). Tổ chức Khoa học và Công nghệ ngoài công lập.<br />
+          Giấy phép: Số C-38/2011/ĐK-KH&amp;CN do Sở KH&amp;CN Hà Nội cấp.
+        </p>
+      </div>
+      <div>
+        <h4 class="text-white font-bold mb-3">Thông Tin Trụ Sở</h4>
+        <p class="text-xs leading-relaxed">
+          Số nhà 17, ngõ 376/35 đường Bưởi, phường Vĩnh Phúc, quận Ba Đình, TP. Hà Nội<br />
+          Người đứng đầu: Ông Bùi Anh Tuấn
+        </p>
+      </div>
+      <div>
+        <h4 class="text-white font-bold mb-3">Tên Miền &amp; Công Nghệ</h4>
+        <ul class="text-xs space-y-1.5">
+          <li>Tên miền chính: iferd.edu.vn / iferd.org.vn</li>
+          <li>Tên miền phụ LMS: lms.iferd.edu.vn</li>
+        </ul>
+      </div>
+      <div>
+        <h4 class="text-white font-bold mb-3">Hệ Thống Trực Tuyến</h4>
+        <ul class="text-xs space-y-1.5">
+          <li><a href="#lms" class="hover:text-accent">Cổng Học LMS</a></li>
+          <li><a href="#lms" class="hover:text-accent">Hệ thống thi trắc nghiệm</a></li>
+          <li><a href="#training" class="hover:text-accent">Tra cứu văn bằng chứng chỉ</a></li>
+          <li><a href="#news" class="hover:text-accent">Văn bản &amp; Pháp lý</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="max-w-7xl mx-auto px-4 mt-10 pt-6 border-t border-white/10 text-center text-xs text-blue-200">
+      © 2026 Viện Nghiên cứu và Phát triển Giáo dục (IFERD). All rights reserved.
+    </div>
+  </footer>
+
+  <!-- REGISTER MODAL -->
+  <div id="register-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 relative shadow-2xl">
+      <button onclick="closeModal('register-modal')" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 text-2xl leading-none">×</button>
+      <h3 class="text-xl font-bold text-brand-900">Đăng Ký Tư Vấn Ngay</h3>
+      <p class="text-sm text-slate-500 mt-1 mb-5">Để lại thông tin, chuyên viên tư vấn sẽ liên hệ với bạn trong vòng 24h.</p>
+      <form onsubmit="handleRegisterSubmit(event)" class="space-y-3">
+        <input required type="text" placeholder="Họ và tên *" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm" />
+        <input required type="tel" placeholder="Số điện thoại *" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm" />
+        <input required type="email" placeholder="Email *" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm" />
+        <select class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm bg-white">
+          <option value="">-- Chọn chương trình quan tâm --</option>
+          <option>Tư vấn Du học</option>
+          <option>Đào tạo ngắn hạn</option>
+          <option>Hợp tác nghiên cứu</option>
+          <option>Chương trình khác</option>
+        </select>
+        <select class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm bg-white">
+          <option value="">-- Chọn trình độ học vấn --</option>
+          <option>Học sinh THPT</option>
+          <option>Sinh viên</option>
+          <option>Đại học/Cao đẳng</option>
+          <option>Đã đi làm</option>
+        </select>
+        <textarea rows="2" placeholder="Ghi chú thêm" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm"></textarea>
+        <button type="submit" class="w-full bg-accent hover:bg-amber-600 text-slate-900 font-bold py-3 rounded-lg transition">
+          GỬI THÔNG TIN ĐĂNG KÝ
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // Live Clock
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('live-clock').textContent = now.toLocaleString('vi-VN', {
+        weekday: 'long',
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      });
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    // Mobile Menu
+    document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+      document.getElementById('mobile-menu').classList.toggle('hidden');
+    });
+
+    // Hero Slider
+    const slides = [
+      {
+        title: 'VIỆN NGHIÊN CỨU VÀ PHÁT TRIỂN GIÁO DỤC',
+        subtitle: 'Nghiên cứu – Giáo dục – Đổi mới – Kết nối',
+      },
+      {
+        title: 'CHUYỂN ĐỔI SỐ &amp; ĐÀO TẠO HỘI NHẬP',
+        subtitle: 'Đồng hành cùng học viên, nhà nghiên cứu và doanh nghiệp phát triển bền vững',
+      },
+    ];
+    let currentSlide = 0;
+    function renderSlide() {
+      document.getElementById('hero-title').innerHTML = slides[currentSlide].title;
+      document.getElementById('hero-subtitle').textContent = slides[currentSlide].subtitle;
+      document.getElementById('slide-indicator').textContent = `${currentSlide + 1} / ${slides.length}`;
+    }
+    function nextSlide() {
+      currentSlide = (currentSlide + 1) % slides.length;
+      renderSlide();
+    }
+    function prevSlide() {
+      currentSlide = (currentSlide - 1 + slides.length) % slides.length;
+      renderSlide();
+    }
+
+    // Modal
+    function openModal(id) {
+      const el = document.getElementById(id);
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    }
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    // Forms & Search
+    function handleSearch() {
+      const q = document.getElementById('search-input').value.trim();
+      if (!q) return;
+      alert(`Đang tìm kiếm: "${q}" (Kết nối API /api/public/posts?q=${encodeURIComponent(q)})`);
+    }
+    function handleContactSubmit(e) {
+      e.preventDefault();
+      alert('Đã gửi yêu cầu hỗ trợ thành công!');
+      e.target.reset();
+    }
+    function handleRegisterSubmit(e) {
+      e.preventDefault();
+      alert('Đã gửi thông tin đăng ký tư vấn! Chuyên viên sẽ liên hệ trong vòng 24h.');
+      e.target.reset();
+      closeModal('register-modal');
+    }
+  </script>
+</body>
+</html>

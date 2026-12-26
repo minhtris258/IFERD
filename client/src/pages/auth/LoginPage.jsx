@@ -1,0 +1,88 @@
+import { useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import PublicLayout from '../../layouts/PublicLayout';
+import LoginCard from '../../components/auth/LoginCard';
+
+const API_BASE = import.meta.env.VITE_API_BASE_URL;
+
+export default function LoginPage() {
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [rememberMe, setRememberMe] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [isRegisterOpen, setIsRegisterOpen] = useState(false);
+
+  const from = location.state?.from || '/admin';
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setSubmitting(true);
+    setError('');
+
+    try {
+      const res = await fetch(`${API_BASE}/auth/login`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: email.trim(),
+          password,
+          rememberMe,
+        }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.accessToken) {
+        throw new Error(data?.message || 'Email hoặc mật khẩu không đúng.');
+      }
+
+      const storage = rememberMe ? localStorage : sessionStorage;
+      storage.setItem('iferd_access_token', data.accessToken);
+      if (data.user) {
+        storage.setItem('iferd_user', JSON.stringify(data.user));
+      }
+
+      navigate(from, { replace: true });
+    } catch (err) {
+      setError(err?.message || 'Không thể kết nối máy chủ xác thực.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleSearchSubmit = (e) => {
+    e.preventDefault();
+    if (!searchQuery.trim()) return;
+    navigate(`/?q=${encodeURIComponent(searchQuery.trim())}#news`);
+  };
+
+  return (
+    <PublicLayout
+      searchQuery={searchQuery}
+      onSearchChange={setSearchQuery}
+      onSearchSubmit={handleSearchSubmit}
+      isRegisterOpen={isRegisterOpen}
+      onOpenRegister={() => setIsRegisterOpen(true)}
+      onCloseRegister={() => setIsRegisterOpen(false)}
+    >
+      <LoginCard
+        email={email}
+        password={password}
+        rememberMe={rememberMe}
+        submitting={submitting}
+        error={error}
+        onEmailChange={setEmail}
+        onPasswordChange={setPassword}
+        onRememberChange={setRememberMe}
+        onSubmit={handleSubmit}
+        onOpenRegister={() => setIsRegisterOpen(true)}
+      />
+    </PublicLayout>
+  );
+}
