@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 
 const NAV_GROUPS = [
+
   {
     label: 'Giới Thiệu',
     items: [
@@ -18,6 +19,16 @@ const NAV_GROUPS = [
       { text: 'Chức năng & Nhiệm vụ', href: '#services' },
       { text: 'Cơ cấu tổ chức', href: '#units' },
       { text: 'Các nhà khoa học', href: '#about' },
+    ],
+  },
+  {
+    label: 'Tin Tức',
+    items: [
+      { text: 'Chương Trình ', href: '#about' },
+      { text: 'Hội Thảo & Toạ Đàm', href: '#about' },
+      { text: 'Nghiên Cứu', href: '#services' },
+      { text: 'Thông Báo', href: '#units' },
+      { text: 'Tin Tức & Sự Kiện', href: '#about' },
     ],
   },
   {
@@ -58,7 +69,7 @@ export default function HeaderNav({ searchQuery, onSearchChange, onSearchSubmit,
   return (
     <header className="bg-white shadow-sm sticky top-0 z-40">
       <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
-        <a href="#" className="flex items-center gap-2.5 shrink-0">
+        <a href="/" className="flex items-center gap-2.5 shrink-0">
           <div className="w-10 h-10 rounded-full bg-blue-700 text-white font-bold flex items-center justify-center text-sm">
             IF
           </div>
@@ -144,20 +155,17 @@ export default function HeaderNav({ searchQuery, onSearchChange, onSearchSubmit,
             </div>
           ))}
           <a href="#cooperation" className="px-4 py-3 hover:bg-blue-700 transition">Hợp Tác – Liên Kết</a>
-          <a href="#news" className="px-4 py-3 hover:bg-blue-700 transition">Tin Tức</a>
-          <a href="#contact" className="px-4 py-3 hover:bg-blue-700 transition">Liên Hệ</a>
         </div>
       </nav>
 
       {mobileOpen && (
         <div className="lg:hidden bg-slate-900 text-white px-4 py-3 space-y-2 text-sm">
           <a href="#about" onClick={() => setMobileOpen(false)} className="block py-1.5 border-b border-white/10">Giới Thiệu</a>
+          <a href="#news" onClick={() => setMobileOpen(false)} className="block py-1.5 border-b border-white/10">Tin Tức</a>
           <a href="#services" onClick={() => setMobileOpen(false)} className="block py-1.5 border-b border-white/10">Khoa Học – Công Nghệ</a>
           <a href="#training" onClick={() => setMobileOpen(false)} className="block py-1.5 border-b border-white/10">Giáo Dục &amp; Đào Tạo</a>
           <a href="#lms" onClick={() => setMobileOpen(false)} className="block py-1.5 border-b border-white/10">Thư Viện Số &amp; LMS</a>
           <a href="#cooperation" onClick={() => setMobileOpen(false)} className="block py-1.5 border-b border-white/10">Hợp Tác – Liên Kết</a>
-          <a href="#news" onClick={() => setMobileOpen(false)} className="block py-1.5 border-b border-white/10">Tin Tức</a>
-          <a href="#contact" onClick={() => setMobileOpen(false)} className="block py-1.5">Liên Hệ</a>
         </div>
       )}
     </header>
