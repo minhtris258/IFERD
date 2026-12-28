@@ -46,10 +46,7 @@ export default function TopBar() {
             <Clock className="w-3.5 h-3.5 text-blue-300" />
             {clockText}
           </span>
-          <a href="#contact" className="inline-flex items-center gap-1 hover:text-amber-300 transition">
-            <MessageCircle className="w-3.5 h-3.5" />
-            Zalo
-          </a>
+          
         </div>
       </div>
     </div>

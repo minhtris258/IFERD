@@ -1,15 +1,18 @@
 import { useEffect, useState } from 'react';
 import PublicLayout from '../../layouts/PublicLayout';
-import HeroSlider from '../../components/public/HeroSlider';
-import NewsTicker from '../../components/public/NewsTicker';
-import NewsSection from '../../components/public/NewsSection';
-import FieldsSection from '../../components/public/FieldsSection';
-import ServicesSection from '../../components/public/ServicesSection';
-import UnitsSection from '../../components/public/UnitsSection';
-import TrainingSection from '../../components/public/TrainingSection';
-import LmsSection from '../../components/public/LmsSection';
-import CooperationSection from '../../components/public/CooperationSection';
-import ContactSection from '../../components/public/ContactSection';
+import HeroSlider from '../../components/public/home/HeroSlider';
+import NewsTicker from '../../components/public/home/NewsTicker';
+import EducationTrainingSection from '../../components/public/home/EducationTrainingSection';
+import NewsSection from '../../components/public/home/NewsSection';
+import FieldsSection from '../../components/public/home/FieldsSection';
+import ServicesSection from '../../components/public/home/ServicesSection';
+import UnitsSection from '../../components/public/home/UnitsSection';
+import PartnersMarquee from '../../components/public/home/PartnersMarquee';
+import TrainingSection from '../../components/public/home/TrainingSection';
+import LmsSection from '../../components/public/home/LmsSection';
+import CooperationSection from '../../components/public/home/CooperationSection';
+import DigitalLibrarySection from '../../components/public/home/DigitalLibrarySection';
+import ContactSection from '../../components/public/home/ContactSection';
 import { iferdApi } from '../../api/iferdClient';
 
 export default function Home() {
@@ -58,7 +61,10 @@ export default function Home() {
       <NewsSection posts={posts} loading={loading} />
       <FieldsSection />
       <ServicesSection />
+      <PartnersMarquee />
       <UnitsSection departments={departments} />
+      <EducationTrainingSection />
+      <DigitalLibrarySection />
       <TrainingSection onOpenRegister={() => setIsRegisterOpen(true)} />
       <LmsSection onOpenRegister={() => setIsRegisterOpen(true)} />
       <CooperationSection />
