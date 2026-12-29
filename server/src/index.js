@@ -12,7 +12,7 @@ import {
   mongoSanitizeMiddleware,
 } from './middlewares/security.js';
 import { errorHandler } from './middlewares/errorHandler.js';
-import authRoutes from './routes/AuthRoutes.js';
+import authRoutes from './routes/authRoutes.js';
 import userRoutes from './routes/userRoutes.js';
 import postRoutes from './routes/postRoutes.js';
 import categoryRoutes from './routes/categoryRoutes.js';
