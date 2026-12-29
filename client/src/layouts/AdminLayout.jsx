@@ -2,6 +2,8 @@ import { Link, NavLink, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
   FileText,
+  FolderTree,
+  Palette,
   Users,
   ShieldCheck,
   LogOut,
@@ -9,11 +11,13 @@ import {
 } from 'lucide-react';
 import { clearAuthSession, getStoredToken, getStoredUser } from '../store/authStore';
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL;
+const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:5000/api';
 
 const NAV_ITEMS = [
   { to: '/admin', label: 'Tổng quan', icon: LayoutDashboard, end: true },
   { to: '/admin/posts', label: 'Bài viết & CMS', icon: FileText },
+  { to: '/admin/categories', label: 'Danh mục', icon: FolderTree },
+  { to: '/admin/appearance', label: 'Giao diện & Slide', icon: Palette },
   { to: '/admin/users', label: 'Tài khoản & RBAC', icon: Users },
   { to: '/admin/audit-logs', label: 'Nhật ký kiểm toán', icon: ShieldCheck },
 ];

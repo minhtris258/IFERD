@@ -18,6 +18,7 @@ import postRoutes from './routes/postRoutes.js';
 import categoryRoutes from './routes/categoryRoutes.js';
 import orgRoutes from './routes/orgRoutes.js';
 import uploadRoutes from './routes/uploadRoutes.js';
+import appearanceRoutes from './routes/appearanceRoutes.js';
 import './models/Tag.js';
 
 const app = express();
@@ -62,6 +63,7 @@ app.use('/api/users', userRoutes);
 app.use('/api', postRoutes);
 app.use('/api', categoryRoutes);
 app.use('/api', orgRoutes);
+app.use('/api', appearanceRoutes);
 app.use('/api/uploads', uploadRoutes);
 
 // 404 handler
