@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import Post from '../models/Post.js';
 import { PostRevision } from '../models/PostRevision.js';
 import { SlugRedirect } from '../models/SlugRedirect.js';
@@ -311,6 +312,30 @@ export async function getPublicPostBySlug(req, res, next) {
       return res.status(301).json({ redirectTo: `/posts/${redirect.newSlug}` });
     }
     return res.status(404).json({ message: 'Không tìm thấy bài viết' });
+  } catch (err) {
+    next(err);
+  }
+}
+export async function getAdminPostById(req, res, next) {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ message: 'ID bài viết không hợp lệ' });
+    }
+
+    const post = await Post.findOne({ _id: req.params.id, deletedAt: null })
+      .populate('authorId', 'fullName email roleCode')
+      .populate('categoryIds', 'name slug')
+      .populate('tagIds', 'name slug')
+      .lean();
+
+    if (!post) {
+      return res.status(404).json({ message: 'Không tìm thấy bài viết' });
+    }
+    if (!canAccessDocumentScope(req.user, post)) {
+      return res.status(403).json({ message: 'Ngoài phạm vi đơn vị quản lý' });
+    }
+
+    return res.json({ data: post });
   } catch (err) {
     next(err);
   }

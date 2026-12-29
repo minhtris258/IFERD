@@ -41,6 +41,7 @@ export async function updateSiteSetting(req, res, next) {
       'favicon',
       'appleTouchIcon',
       'defaultOgImage',
+      'headerMenu',
       'licenseText',
       'hotline',
       'email',
@@ -65,6 +66,7 @@ export async function updateSiteSetting(req, res, next) {
       siteName: setting.siteName,
       hasLogo: Boolean(setting.logo?.url),
       hasFavicon: Boolean(setting.favicon?.url),
+      headerMenuCount: Array.isArray(setting.headerMenu) ? setting.headerMenu.length : 0,
     });
 
     return res.json({ data: setting });

@@ -1,5 +1,5 @@
-import mongoose from 'mongoose';
-import { POST_STATUS } from '../constants/roles.js';
+import mongoose from "mongoose";
+import { POST_STATUS } from "../constants/roles.js";
 
 const seoSchema = new mongoose.Schema(
   {
@@ -10,31 +10,47 @@ const seoSchema = new mongoose.Schema(
     keywords: [{ type: String, trim: true }],
     noIndex: { type: Boolean, default: false },
   },
-  { _id: false }
+  { _id: false },
 );
 
 const advisoryNoteSchema = new mongoose.Schema(
   {
-    authorId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    authorId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+    },
     roleCode: { type: String, required: true },
     note: { type: String, required: true, trim: true },
     recommendation: {
       type: String,
-      enum: ['approve', 'revise', 'reject', 'comment'],
-      default: 'comment',
+      enum: ["approve", "revise", "reject", "comment"],
+      default: "comment",
     },
     createdAt: { type: Date, default: Date.now },
   },
-  { _id: true }
+  { _id: true },
 );
 
 const approvalLogSchema = new mongoose.Schema(
   {
-    actorId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    actorId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+    },
     roleCode: { type: String, required: true },
     action: {
       type: String,
-      enum: ['submit_vp', 'submit_director', 'approve_vp', 'publish', 'reject', 'schedule', 'archive'],
+      enum: [
+        "submit_vp",
+        "submit_director",
+        "approve_vp",
+        "publish",
+        "reject",
+        "schedule",
+        "archive",
+      ],
       required: true,
     },
     fromStatus: String,
@@ -42,33 +58,54 @@ const approvalLogSchema = new mongoose.Schema(
     comment: { type: String, trim: true },
     createdAt: { type: Date, default: Date.now },
   },
-  { _id: true }
+  { _id: true },
 );
 
 const postSchema = new mongoose.Schema(
   {
     title: { type: String, required: true, trim: true, index: true },
-    slug: { type: String, required: true, unique: true, lowercase: true, index: true },
+    slug: {
+      type: String,
+      required: true,
+      unique: true,
+      lowercase: true,
+      index: true,
+    },
     slugHistory: [{ type: String, lowercase: true }],
 
     postType: {
       type: String,
-      enum: ['news', 'research', 'event', 'announcement', 'policy'],
-      default: 'news',
+      trim: true,
+      lowercase: true,
       index: true,
     },
-    categoryIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Category', index: true }],
-    primaryCategoryId: { type: mongoose.Schema.Types.ObjectId, ref: 'Category' },
-    tagIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Tag', index: true }],
+    categoryIds: [
+      { type: mongoose.Schema.Types.ObjectId, ref: "Category", index: true },
+    ],
+    primaryCategoryId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Category",
+    },
+    tagIds: [{ type: mongoose.Schema.Types.ObjectId, ref: "Tag", index: true }],
 
-    thumbnailMediaId: { type: mongoose.Schema.Types.ObjectId, ref: 'MediaItem' },
+    thumbnailMediaId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "MediaItem",
+    },
     thumbnailUrl: { type: String, trim: true },
     galleryUrls: [{ type: String, trim: true }],
 
     excerpt: { type: String, trim: true, maxlength: 600 },
-    editorMode: { type: String, enum: ['html', 'blocks'], default: 'html' },
-    contentHtml: { type: String, default: '' },
+    editorMode: { type: String, enum: ["html", "blocks"], default: "html" },
+    contentHtml: { type: String, default: "" },
     blocks: { type: mongoose.Schema.Types.Mixed, default: [] },
+
+    // Trường tùy chỉnh (Custom Fields / Meta Boxes) theo PostType
+    metaValues: { type: mongoose.Schema.Types.Mixed, default: {} },
+
+    // Xem trước bản nháp qua token
+    previewToken: { type: String, trim: true, default: null, index: true },
+    previewExpiresAt: { type: Date, default: null },
 
     wordCount: { type: Number, default: 0 },
     readingTimeMinutes: { type: Number, default: 1 },
@@ -77,18 +114,23 @@ const postSchema = new mongoose.Schema(
     allowComments: { type: Boolean, default: false },
     visibility: {
       type: String,
-      enum: ['public', 'internal', 'password'],
-      default: 'public',
+      enum: ["public", "internal", "password"],
+      default: "public",
     },
 
     seo: { type: seoSchema, default: () => ({}) },
 
     // Ownership & IFERD Scope
-    authorId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    authorId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+      index: true,
+    },
     departmentCode: { type: String, required: true, index: true },
     blockCode: {
       type: String,
-      enum: ['ADMIN', 'SCIENCE', 'TRAINING', 'INSTITUTE'],
+      enum: ["ADMIN", "SCIENCE", "TRAINING", "INSTITUTE"],
       required: true,
       index: true,
     },
@@ -103,8 +145,8 @@ const postSchema = new mongoose.Schema(
     currentRevision: { type: Number, default: 1 },
     scheduledAt: { type: Date, index: true },
     publishedAt: { type: Date, index: true },
-    approvedVpBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
-    approvedDirectorBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    approvedVpBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+    approvedDirectorBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
     rejectionReason: { type: String, trim: true },
 
     advisoryNotes: [advisoryNoteSchema],
@@ -114,11 +156,12 @@ const postSchema = new mongoose.Schema(
     viewsCount: { type: Number, default: 0 },
     deletedAt: { type: Date, default: null, index: true },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 postSchema.index({ status: 1, publishedAt: -1 });
 postSchema.index({ departmentCode: 1, status: 1, updatedAt: -1 });
-postSchema.index({ title: 'text', excerpt: 'text', contentHtml: 'text' });
+postSchema.index({ title: "text", excerpt: "text", contentHtml: "text" });
 
-export default mongoose.model('Post', postSchema);
+export const Post = mongoose.models.Post || mongoose.model("Post", postSchema);
+export default Post;

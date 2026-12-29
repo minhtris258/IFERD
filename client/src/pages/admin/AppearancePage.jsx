@@ -8,6 +8,9 @@ import {
   ArrowUp,
   ArrowDown,
   Layers,
+  PanelBottom,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import AdminLayout from '../../layouts/AdminLayout';
 import { adminRequest, uploadMedia } from '../../api/adminClient';
@@ -26,6 +29,7 @@ const EMPTY_SETTING = {
   logoDark: { url: '', publicId: '' },
   favicon: { url: '', publicId: '' },
   defaultOgImage: { url: '', publicId: '' },
+  footerMenu: [],
 };
 
 const EMPTY_SLIDE = {
@@ -40,9 +44,25 @@ const EMPTY_SLIDE = {
   isActive: true,
 };
 
+const EMPTY_FOOTER_ITEM = {
+  label: '',
+  url: '',
+  type: 'custom',
+  target: '_self',
+  isActive: true,
+};
+
+function makeFooterId() {
+  return `f-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+}
+
 export default function AppearancePage() {
   const [tab, setTab] = useState('branding');
   const [setting, setSetting] = useState(EMPTY_SETTING);
+  const [footerMenu, setFooterMenu] = useState([]);
+  const [footerForm, setFooterForm] = useState(EMPTY_FOOTER_ITEM);
+  const [editingFooterId, setEditingFooterId] = useState('');
+
   const [slides, setSlides] = useState([]);
   const [slideForm, setSlideForm] = useState(EMPTY_SLIDE);
   const [editingSlideId, setEditingSlideId] = useState('');
@@ -58,7 +78,22 @@ export default function AppearancePage() {
         adminRequest('/admin/site-setting'),
         adminRequest('/admin/slides'),
       ]);
-      setSetting({ ...EMPTY_SETTING, ...(sRes?.data || {}) });
+      const data = sRes?.data || {};
+      setSetting({ ...EMPTY_SETTING, ...data });
+      const rawFooter = Array.isArray(data.footerMenu) ? data.footerMenu : [];
+      setFooterMenu(
+        rawFooter.map((item, idx) => ({
+          id: item.id || makeFooterId(),
+          label: item.label || '',
+          url: item.url || '',
+          type: item.type || 'custom',
+          target: item.target || '_self',
+          refId: item.refId || '',
+          parentId: item.parentId || null,
+          order: item.order ?? idx,
+          isActive: item.isActive !== false,
+        }))
+      );
       setSlides(slRes?.data || []);
     } catch (err) {
       setError(err.message || 'Không tải được cấu hình giao diện.');
@@ -102,6 +137,105 @@ export default function AppearancePage() {
       setMessage('Đã lưu Logo, Icon web và thông tin hiển thị.');
     } catch (err) {
       setError(err.message || 'Lưu cấu hình thất bại.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSaveFooterItem = (e) => {
+    e.preventDefault();
+    const label = footerForm.label.trim();
+    const url = footerForm.url.trim();
+    if (!label || !url) return;
+
+    if (editingFooterId) {
+      setFooterMenu((prev) =>
+        prev.map((item) =>
+          item.id === editingFooterId
+            ? {
+                ...item,
+                label,
+                url,
+                type: footerForm.type || 'custom',
+                target: footerForm.target || '_self',
+                isActive: Boolean(footerForm.isActive),
+              }
+            : item
+        )
+      );
+      setEditingFooterId('');
+      setMessage('Đã cập nhật mục footer. Nhớ bấm Lưu Footer.');
+    } else {
+      setFooterMenu((prev) => [
+        ...prev,
+        {
+          id: makeFooterId(),
+          label,
+          url,
+          type: footerForm.type || 'custom',
+          target: footerForm.target || '_self',
+          refId: '',
+          parentId: null,
+          order: prev.length,
+          isActive: Boolean(footerForm.isActive),
+        },
+      ]);
+      setMessage('Đã thêm mục footer. Nhớ bấm Lưu Footer.');
+    }
+    setFooterForm(EMPTY_FOOTER_ITEM);
+  };
+
+  const moveFooterItem = (index, delta) => {
+    const target = index + delta;
+    if (target < 0 || target >= footerMenu.length) return;
+    const copy = [...footerMenu];
+    const [picked] = copy.splice(index, 1);
+    copy.splice(target, 0, picked);
+    setFooterMenu(copy.map((item, idx) => ({ ...item, order: idx })));
+  };
+
+  const toggleFooterActive = (id) => {
+    setFooterMenu((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, isActive: item.isActive === false } : item))
+    );
+  };
+
+  const deleteFooterItem = (id) => {
+    setFooterMenu((prev) =>
+      prev.filter((item) => item.id !== id).map((item, idx) => ({ ...item, order: idx }))
+    );
+    if (editingFooterId === id) {
+      setEditingFooterId('');
+      setFooterForm(EMPTY_FOOTER_ITEM);
+    }
+  };
+
+  const handleSaveFooterMenu = async () => {
+    setSaving(true);
+    setError('');
+    setMessage('');
+    try {
+      const normalized = footerMenu.map((item, idx) => ({
+        id: item.id || makeFooterId(),
+        label: item.label.trim(),
+        url: item.url.trim(),
+        type: item.type || 'custom',
+        target: item.target || '_self',
+        refId: item.refId || '',
+        parentId: item.parentId || null,
+        order: idx,
+        isActive: item.isActive !== false,
+      }));
+      const res = await adminRequest('/admin/site-setting', {
+        method: 'PATCH',
+        body: { footerMenu: normalized },
+      });
+      const saved = Array.isArray(res?.data?.footerMenu) ? res.data.footerMenu : normalized;
+      setSetting((prev) => ({ ...prev, footerMenu: saved }));
+      setFooterMenu(saved);
+      setMessage('Đã lưu cấu hình Footer Menu.');
+    } catch (err) {
+      setError(err.message || 'Lưu Footer thất bại.');
     } finally {
       setSaving(false);
     }
@@ -181,8 +315,8 @@ export default function AppearancePage() {
   };
 
   return (
-    <AdminLayout title="Giao diện – Logo, Icon Web & Slide">
-      <div className="flex gap-2 mb-5">
+    <AdminLayout title="Giao diện – Logo, Icon Web, Slide & Footer">
+      <div className="flex flex-wrap gap-2 mb-5">
         <button
           type="button"
           onClick={() => setTab('branding')}
@@ -202,6 +336,16 @@ export default function AppearancePage() {
         >
           <Layers className="w-4 h-4" />
           Quản lý Slide ({slides.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab('footer')}
+          className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold ${
+            tab === 'footer' ? 'bg-blue-800 text-white' : 'bg-white text-slate-700 border border-slate-200'
+          }`}
+        >
+          <PanelBottom className="w-4 h-4" />
+          Footer Menu ({footerMenu.length})
         </button>
       </div>
 
@@ -470,6 +614,184 @@ export default function AppearancePage() {
               </div>
             ))}
           </div>
+        </div>
+      )}
+
+      {tab === 'footer' && (
+        <div className="grid lg:grid-cols-12 gap-6 items-start">
+          <form
+            onSubmit={handleSaveFooterItem}
+            className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-5 space-y-3 shadow-sm"
+          >
+            <h2 className="font-bold text-slate-900">
+              {editingFooterId ? 'Sửa liên kết Footer' : 'Thêm liên kết Footer'}
+            </h2>
+            <input
+              required
+              type="text"
+              value={footerForm.label}
+              onChange={(e) => setFooterForm((p) => ({ ...p, label: e.target.value }))}
+              placeholder="Nhãn hiển thị *"
+              className="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm"
+            />
+            <input
+              required
+              type="text"
+              value={footerForm.url}
+              onChange={(e) => setFooterForm((p) => ({ ...p, url: e.target.value }))}
+              placeholder="/gioi-thieu hoặc https://..."
+              className="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm"
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <select
+                value={footerForm.type}
+                onChange={(e) => setFooterForm((p) => ({ ...p, type: e.target.value }))}
+                className="px-3 py-2 border border-slate-300 rounded-xl text-xs bg-white"
+              >
+                <option value="custom">Tùy chỉnh</option>
+                <option value="page">Trang (Page)</option>
+                <option value="category">Danh mục</option>
+                <option value="post_type">Post Type</option>
+                <option value="anchor">Neo (#)</option>
+              </select>
+              <select
+                value={footerForm.target}
+                onChange={(e) => setFooterForm((p) => ({ ...p, target: e.target.value }))}
+                className="px-3 py-2 border border-slate-300 rounded-xl text-xs bg-white"
+              >
+                <option value="_self">Cùng tab</option>
+                <option value="_blank">Tab mới</option>
+              </select>
+            </div>
+            <label className="inline-flex items-center gap-2 text-sm text-slate-700">
+              <input
+                type="checkbox"
+                checked={footerForm.isActive}
+                onChange={(e) => setFooterForm((p) => ({ ...p, isActive: e.target.checked }))}
+              />
+              Hiển thị ở Footer
+            </label>
+            <div className="flex gap-2 pt-1">
+              <button
+                type="submit"
+                className="flex-1 inline-flex items-center justify-center gap-1.5 bg-blue-800 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl text-sm"
+              >
+                <Plus className="w-4 h-4" />
+                {editingFooterId ? 'Cập nhật mục' : 'Thêm vào Footer'}
+              </button>
+              {editingFooterId && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingFooterId('');
+                    setFooterForm(EMPTY_FOOTER_ITEM);
+                  }}
+                  className="px-3 py-2.5 rounded-xl border border-slate-300 text-sm"
+                >
+                  Hủy
+                </button>
+              )}
+            </div>
+          </form>
+
+          <section className="lg:col-span-8 bg-white rounded-2xl border border-slate-200 p-5 space-y-3 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+              <div className="font-bold text-slate-900">
+                Danh sách liên kết Footer ({footerMenu.length})
+              </div>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={handleSaveFooterMenu}
+                className="inline-flex items-center gap-1.5 bg-blue-800 hover:bg-blue-700 disabled:opacity-60 text-white font-bold px-4 py-2 rounded-xl text-xs"
+              >
+                <Save className="w-4 h-4" />
+                {saving ? 'Đang lưu...' : 'Lưu Footer Menu'}
+              </button>
+            </div>
+
+            <div className="space-y-2">
+              {footerMenu.map((item, idx) => (
+                <div
+                  key={item.id}
+                  className="rounded-xl border border-slate-200 px-3.5 py-2.5 flex items-center justify-between gap-3"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="font-semibold text-sm text-slate-900 truncate">
+                        {item.label}
+                      </span>
+                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">
+                        {item.target === '_blank' ? 'Tab mới' : 'Cùng tab'}
+                      </span>
+                    </div>
+                    <div className="text-xs text-slate-500 truncate">{item.url}</div>
+                  </div>
+
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => moveFooterItem(idx, -1)}
+                      className="p-1.5 rounded-lg hover:bg-slate-100"
+                      title="Lên"
+                    >
+                      <ArrowUp className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => moveFooterItem(idx, 1)}
+                      className="p-1.5 rounded-lg hover:bg-slate-100"
+                      title="Xuống"
+                    >
+                      <ArrowDown className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => toggleFooterActive(item.id)}
+                      className="p-1.5 rounded-lg hover:bg-slate-100"
+                      title="Ẩn/Hiện"
+                    >
+                      {item.isActive !== false ? (
+                        <Eye className="w-4 h-4 text-emerald-700" />
+                      ) : (
+                        <EyeOff className="w-4 h-4 text-slate-400" />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingFooterId(item.id);
+                        setFooterForm({
+                          label: item.label || '',
+                          url: item.url || '',
+                          type: item.type || 'custom',
+                          target: item.target || '_self',
+                          isActive: item.isActive !== false,
+                        });
+                      }}
+                      className="px-2.5 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50 rounded-lg"
+                    >
+                      Sửa
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => deleteFooterItem(item.id)}
+                      className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg"
+                      title="Xóa"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+
+              {footerMenu.length === 0 && (
+                <div className="text-sm text-slate-500 py-8 text-center">
+                  Chưa có liên kết Footer nào. Thêm ở cột bên trái rồi bấm <strong>Lưu Footer Menu</strong>.
+                </div>
+              )}
+            </div>
+          </section>
         </div>
       )}
     </AdminLayout>

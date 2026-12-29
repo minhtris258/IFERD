@@ -1,7 +1,81 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { FolderTree, Plus, Trash2 } from 'lucide-react';
 import AdminLayout from '../../layouts/AdminLayout';
 import { adminRequest } from '../../api/adminClient';
+
+function getParentId(cat) {
+  if (!cat?.parentId) return '';
+  return typeof cat.parentId === 'object' ? String(cat.parentId._id || '') : String(cat.parentId);
+}
+
+function buildCategoryTreeRows(items = []) {
+  const byId = new Map();
+  const childrenMap = new Map();
+
+  for (const item of items) {
+    const id = String(item._id);
+    byId.set(id, item);
+  }
+
+  for (const item of items) {
+    const pid = getParentId(item);
+    const key = pid && byId.has(pid) ? pid : '__root__';
+    if (!childrenMap.has(key)) childrenMap.set(key, []);
+    childrenMap.get(key).push(item);
+  }
+
+  const sortSiblings = (a, b) => {
+    const orderDiff = (a.order ?? 0) - (b.order ?? 0);
+    if (orderDiff !== 0) return orderDiff;
+    return String(a.name || '').localeCompare(String(b.name || ''), 'vi');
+  };
+
+  for (const list of childrenMap.values()) {
+    list.sort(sortSiblings);
+  }
+
+  const rows = [];
+  const visited = new Set();
+
+  const walk = (parentKey, depth) => {
+    const list = childrenMap.get(parentKey) || [];
+    for (const node of list) {
+      const id = String(node._id);
+      if (visited.has(id)) continue;
+      visited.add(id);
+      rows.push({ ...node, depth, parentIdNormalized: getParentId(node) });
+      walk(id, depth + 1);
+    }
+  };
+
+  walk('__root__', 0);
+
+  // Phòng hờ nếu có node bị cô lập do chu trình
+  for (const item of items) {
+    const id = String(item._id);
+    if (!visited.has(id)) {
+      rows.push({ ...item, depth: item.depth || 0, parentIdNormalized: getParentId(item) });
+    }
+  }
+
+  return rows;
+}
+
+function collectDescendantIds(rows, rootId) {
+  const blocked = new Set([String(rootId)]);
+  let added = true;
+  while (added) {
+    added = false;
+    for (const r of rows) {
+      const id = String(r._id);
+      if (!blocked.has(id) && r.parentIdNormalized && blocked.has(r.parentIdNormalized)) {
+        blocked.add(id);
+        added = true;
+      }
+    }
+  }
+  return blocked;
+}
 
 export default function CategoriesPage() {
   const [categories, setCategories] = useState([]);
@@ -25,6 +99,13 @@ export default function CategoriesPage() {
   useEffect(() => {
     loadCategories();
   }, []);
+
+  const treeRows = useMemo(() => buildCategoryTreeRows(categories), [categories]);
+
+  const blockedParentIds = useMemo(
+    () => (editingId ? collectDescendantIds(treeRows, editingId) : new Set()),
+    [treeRows, editingId]
+  );
 
   const resetForm = () => {
     setEditingId('');
@@ -105,8 +186,8 @@ export default function CategoriesPage() {
             className="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm bg-white"
           >
             <option value="">— Danh mục gốc (không có cha) —</option>
-            {categories
-              .filter((c) => c._id !== editingId)
+            {treeRows
+              .filter((c) => !blockedParentIds.has(String(c._id)))
               .map((c) => (
                 <option key={c._id} value={c._id}>
                   {'— '.repeat(c.depth || 0)}
@@ -158,11 +239,19 @@ export default function CategoriesPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {categories.map((c) => (
-                <tr key={c._id} className="hover:bg-slate-50">
-                  <td className="px-5 py-3 font-medium text-slate-900">
-                    <span className="text-slate-400 mr-1">{'— '.repeat(c.depth || 0)}</span>
-                    {c.name}
+              {treeRows.map((c) => (
+                <tr
+                  key={c._id}
+                  className={c.depth === 0 ? 'bg-white hover:bg-slate-50' : 'bg-slate-50/50 hover:bg-slate-100/70'}
+                >
+                  <td
+                    className="px-5 py-3 text-slate-900"
+                    style={{ paddingLeft: `${20 + (c.depth || 0) * 18}px` }}
+                  >
+                    <span className={c.depth === 0 ? 'font-semibold' : 'font-normal text-slate-800'}>
+                      {c.depth > 0 && <span className="text-slate-400 mr-1.5">↳</span>}
+                      {c.name}
+                    </span>
                   </td>
                   <td className="px-5 py-3 text-xs text-slate-500">{c.path || c.slug}</td>
                   <td className="px-5 py-3 text-right space-x-2">
@@ -171,7 +260,7 @@ export default function CategoriesPage() {
                       onClick={() => {
                         setEditingId(c._id);
                         setName(c.name || '');
-                        setParentId(c.parentId || '');
+                        setParentId(getParentId(c));
                         setDescription(c.description || '');
                         setOrder(c.order ?? 0);
                       }}
