@@ -5,7 +5,6 @@ import NewsTicker from '../../components/public/home/NewsTicker';
 import EducationTrainingSection from '../../components/public/home/EducationTrainingSection';
 import NewsSection from '../../components/public/home/NewsSection';
 import FieldsSection from '../../components/public/home/FieldsSection';
-import ServicesSection from '../../components/public/home/ServicesSection';
 import UnitsSection from '../../components/public/home/UnitsSection';
 import PartnersMarquee from '../../components/public/home/PartnersMarquee';
 import TrainingSection from '../../components/public/home/TrainingSection';
@@ -60,7 +59,6 @@ export default function Home() {
       <NewsTicker />
       <NewsSection posts={posts} loading={loading} />
       <FieldsSection />
-      <ServicesSection />
       <PartnersMarquee />
       <UnitsSection departments={departments} />
       <EducationTrainingSection />

@@ -10,6 +10,7 @@ import CategoriesPage from '../pages/admin/CategoriesPage';
 import AppearancePage from '../pages/admin/AppearancePage';
 import UsersPage from '../pages/admin/UsersPage';
 import AuditLogsPage from '../pages/admin/AuditLogsPage';
+import RegisterPage from '../pages/auth/RegisterPage';
 
 export default function AppRoutes() {
   return (
@@ -19,6 +20,8 @@ export default function AppRoutes() {
       <Route path="/posts/:slug" element={<PostDetail />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/dang-nhap" element={<LoginPage />} />
+      <Route path="/register" element={<RegisterPage />} />
+      <Route path="/dang-ky" element={<RegisterPage />} />
 
       {/* Admin routes */}
       <Route path="/admin" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />

@@ -6,8 +6,6 @@ import {
   Eye,
   EyeOff,
   LogIn,
-  ShieldCheck,
-  GraduationCap,
   AlertCircle,
 } from 'lucide-react';
 
@@ -26,36 +24,27 @@ export default function LoginCard({
   const [showPassword, setShowPassword] = useState(false);
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-12 md:py-16">
+    <div className="bg-white max-w-7xl mx-auto px-4 py-12 md:py-16">
       <div className="bg-white rounded-3xl shadow-xl border border-slate-200 overflow-hidden grid lg:grid-cols-12">
-        {/* Cột trái: Minh họa & thông tin IFERD */}
-        <div className="lg:col-span-5 bg-gradient-to-br from-slate-900 via-blue-900 to-blue-700 text-white p-8 md:p-10 flex flex-col justify-between">
-          <div>
-            <div className="inline-flex items-center gap-2 bg-white/15 px-3 py-1 rounded-full text-xs font-semibold mb-6">
-              <ShieldCheck className="w-4 h-4 text-amber-300" />
-              Cổng xác thực IFERD
-            </div>
-
-            <div className="w-20 h-20 rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center mb-6 shadow-lg">
-              <GraduationCap className="w-10 h-10 text-amber-300" />
-            </div>
-
-            <h2 className="text-2xl font-extrabold leading-snug mb-3">
-              Viện Nghiên cứu và Phát triển Giáo dục
-            </h2>
-            <p className="text-sm text-blue-100 leading-relaxed">
-              Đăng nhập để truy cập hệ thống quản trị nội dung, quy trình duyệt bài đa cấp,
-              phân quyền theo đơn vị và cổng học tập trực tuyến.
-            </p>
-          </div>
-
-          <div className="mt-10 pt-6 border-t border-white/15 text-xs text-blue-200 space-y-1">
-            <div>Giấy phép: C-38/2011/ĐK-KH&amp;CN</div>
-            <div>LMS: lms.iferd.edu.vn</div>
+        {/* Cột trái: Minh họa căn giữa & phóng to hơn */}
+        <div className="lg:col-span-5 flex items-center justify-center">
+          <div className="w-full max-w-[340px] sm:max-w-[420px] lg:max-w-[460px] flex items-center justify-center">
+            <object
+              type="image/svg+xml"
+              data="https://cdn.svgator.com/images/2024/02/boy-character-floating.svg"
+              aria-label="Floating boy character - Made by SVGator"
+              className="w-full h-auto block transform scale-105 md:scale-115 transition-transform duration-300"
+            >
+              <img
+                src="https://cdn.svgator.com/images/2024/02/boy-character-floating.svg"
+                alt="Floating boy character - Made by SVGator"
+                className="lightense-target w-full h-auto block"
+              />
+            </object>
           </div>
         </div>
 
-        {/* Cột phải: Form đăng nhập khớp vinedu.vn/dang-nhap/ */}
+        {/* Cột phải: Form đăng nhập */}
         <div className="lg:col-span-7 p-8 md:p-12 flex flex-col justify-center">
           <div className="flex items-center gap-3 mb-6">
             <div className="w-10 h-10 rounded-full bg-blue-800 text-white font-bold flex items-center justify-center">

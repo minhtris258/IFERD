@@ -28,11 +28,6 @@ export default function TopBar() {
       <div className="max-w-7xl mx-auto px-4 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-3 flex-wrap">
           <span className="inline-flex items-center gap-1.5">
-            <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />
-            Giấy phép: <strong>C-38/2011/ĐK-KH&amp;CN</strong>
-          </span>
-          <span className="hidden sm:inline opacity-40">|</span>
-          <span className="inline-flex items-center gap-1.5">
             <Phone className="w-3.5 h-3.5 text-amber-400" />
             Hotline: <strong>1900 xxxx</strong>
           </span>

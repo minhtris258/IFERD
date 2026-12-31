@@ -1,24 +1,35 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import PublicLayout from '../../layouts/PublicLayout';
 import LoginCard from '../../components/auth/LoginCard';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
+const REGISTER_ROUTE = '/dang-ky';
 
 export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [email, setEmail] = useState('');
+  const from = location.state?.from || '/admin';
+  const registeredEmail = location.state?.registeredEmail || '';
+
+  const [email, setEmail] = useState(registeredEmail);
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
   const [searchQuery, setSearchQuery] = useState('');
-  const [isRegisterOpen, setIsRegisterOpen] = useState(false);
 
-  const from = location.state?.from || '/admin';
+  useEffect(() => {
+    if (registeredEmail) {
+      setEmail(registeredEmail);
+    }
+  }, [registeredEmail]);
+
+  const handleGoToRegister = () => {
+    navigate(REGISTER_ROUTE, { state: { from } });
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -67,9 +78,9 @@ export default function LoginPage() {
       searchQuery={searchQuery}
       onSearchChange={setSearchQuery}
       onSearchSubmit={handleSearchSubmit}
-      isRegisterOpen={isRegisterOpen}
-      onOpenRegister={() => setIsRegisterOpen(true)}
-      onCloseRegister={() => setIsRegisterOpen(false)}
+      isRegisterOpen={false}
+      onOpenRegister={handleGoToRegister}
+      onCloseRegister={() => {}}
     >
       <LoginCard
         email={email}
@@ -81,7 +92,7 @@ export default function LoginPage() {
         onPasswordChange={setPassword}
         onRememberChange={setRememberMe}
         onSubmit={handleSubmit}
-        onOpenRegister={() => setIsRegisterOpen(true)}
+        onOpenRegister={handleGoToRegister}
       />
     </PublicLayout>
   );
