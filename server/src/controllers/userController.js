@@ -121,9 +121,10 @@ export async function updateUser(req, res, next) {
     if (req.body.avatar !== undefined) user.avatar = req.body.avatar;
     if (req.body.departmentCode !== undefined) user.departmentCode = req.body.departmentCode.toUpperCase();
     if (req.body.roleCode !== undefined) {
-      if (req.user.roleCode !== ROLES.DIRECTOR && [ROLES.DIRECTOR, ROLES.FOUNDING_COUNCIL].includes(req.body.roleCode)) {
-        return res.status(403).json({ message: 'Không đủ quyền gán vai trò cấp cao' });
-      }
+      if (req.user.roleCode !== ROLES.DIRECTOR &&
+    [ROLES.DIRECTOR, ROLES.FOUNDING_COUNCIL].includes(user.roleCode)) {
+  return res.status(403).json({ message: 'Không đủ quyền với tài khoản cấp cao' });
+}
       user.roleCode = req.body.roleCode;
       user.tokenVersion += 1; // Ép đăng nhập lại khi đổi quyền
     }
@@ -166,7 +167,16 @@ export async function deleteUser(req, res, next) {
     const user = await User.findById(req.params.id);
     if (!user) return res.status(404).json({ message: 'Không tìm thấy người dùng' });
 
+    // Chỉ Viện trưởng được tác động lên tài khoản cấp cao
+    if (
+      req.user.roleCode !== ROLES.DIRECTOR &&
+      [ROLES.DIRECTOR, ROLES.FOUNDING_COUNCIL].includes(user.roleCode)
+    ) {
+      return res.status(403).json({ message: 'Không đủ quyền khóa tài khoản cấp cao' });
+    }
+
     // Soft lock thay vì xóa cứng để giữ lịch sử bài viết & audit log
+    const before = { status: user.status };
     user.status = 'locked';
     user.tokenVersion += 1;
     await user.save();
@@ -179,6 +189,8 @@ export async function deleteUser(req, res, next) {
       action: 'LOCK',
       module: 'users',
       targetId: String(user._id),
+      beforeSnapshot: before,
+      afterSnapshot: { status: user.status },
       ipAddress: req.ip,
       userAgent: req.headers['user-agent'],
     });

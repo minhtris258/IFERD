@@ -12,13 +12,16 @@ import {
   mongoSanitizeMiddleware,
 } from './middlewares/security.js';
 import { errorHandler } from './middlewares/errorHandler.js';
-import authRoutes from './routes/AuthRoutes.js';
+import authRoutes from './routes/authRoutes.js';
 import userRoutes from './routes/userRoutes.js';
 import postRoutes from './routes/postRoutes.js';
 import categoryRoutes from './routes/categoryRoutes.js';
 import orgRoutes from './routes/orgRoutes.js';
 import uploadRoutes from './routes/uploadRoutes.js';
 import appearanceRoutes from './routes/appearanceRoutes.js';
+import postTypeRoutes from './routes/postTypeRoutes.js'
+import pageRoutes from './routes/pageRoutes.js'
+import cmsExtrasRoutes from './routes/cmsExtrasRoutes.js';
 import './models/Tag.js';
 
 const app = express();
@@ -65,6 +68,9 @@ app.use('/api', categoryRoutes);
 app.use('/api', orgRoutes);
 app.use('/api', appearanceRoutes);
 app.use('/api/uploads', uploadRoutes);
+app.use('/api', postTypeRoutes);
+app.use('/api', pageRoutes);
+app.use('/api', cmsExtrasRoutes);
 
 // 404 handler
 app.use((req, res) => {
