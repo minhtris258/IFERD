@@ -3,22 +3,68 @@ import { Upload, Trash2, Copy, Search } from 'lucide-react';
 import AdminLayout from '../../layouts/AdminLayout';
 import { adminRequest, uploadMedia } from '../../api/adminClient';
 
+function Preview({ media, className, controls = false }) {
+  const type = media.mimeType || '';
+  if (type.startsWith('video/')) {
+    return (
+      <video
+        src={media.url}
+        controls={controls}
+        preload="metadata"
+        className={`${className} object-cover bg-slate-900`}
+      />
+    );
+  }
+  if (type === 'application/pdf') {
+    return (
+      <div className={`${className} flex items-center justify-center bg-slate-100 text-sm font-bold text-red-600`}>
+        PDF
+      </div>
+    );
+  }
+  return (
+    <img
+      src={media.url}
+      alt={media.alt || media.filename}
+      loading="lazy"
+      className={`${className} object-cover bg-slate-100`}
+    />
+  );
+}
+
 export default function MediaLibraryPage() {
   const [items, setItems] = useState([]);
   const [q, setQ] = useState('');
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [selected, setSelected] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
-  const loadMedia = async (query = q) => {
+  const loadMedia = async (query = q, nextPage = 1) => {
     try {
-      const qs = query.trim() ? `?q=${encodeURIComponent(query.trim())}` : '';
-      const res = await adminRequest(`/admin/media${qs}`);
-      setItems(res?.data || []);
+      const qs = new URLSearchParams({ page: String(nextPage), limit: '60' });
+      if (query.trim()) qs.set('q', query.trim());
+      const res = await adminRequest(`/admin/media?${qs.toString()}`);
+      const data = res?.data || [];
+      setItems((prev) => {
+        if (nextPage === 1) return data;
+        const seen = new Set(prev.map((m) => m._id));
+        return [...prev, ...data.filter((m) => !seen.has(m._id))];
+      });
+      setPage(nextPage);
+      setTotal(res?.pagination?.total || 0);
     } catch (err) {
       setError(err.message || 'Không tải được thư viện media.');
     }
+  };
+
+  const loadMore = async () => {
+    setLoadingMore(true);
+    await loadMedia(q, page + 1);
+    setLoadingMore(false);
   };
 
   useEffect(() => {
@@ -123,36 +169,43 @@ export default function MediaLibraryPage() {
       </div>
 
       <div className="grid lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-8 grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {items.map((m) => (
+        <div className="lg:col-span-8 space-y-3">
+          <div className="text-xs text-slate-500">
+            Đang hiện {items.length}/{total} tệp
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {items.map((m) => (
+              <button
+                key={m._id}
+                type="button"
+                onClick={() => setSelected({ ...m })}
+                className={`rounded-xl border overflow-hidden text-left bg-white transition ${
+                  selected?._id === m._id
+                    ? 'border-blue-600 ring-2 ring-blue-200'
+                    : 'border-slate-200 hover:border-slate-300'
+                }`}
+              >
+                <Preview media={m} className="w-full h-28" />
+                <div className="p-2 text-[11px] truncate text-slate-600">{m.filename}</div>
+              </button>
+            ))}
+          </div>
+          {items.length < total && (
             <button
-              key={m._id}
               type="button"
-              onClick={() => setSelected({ ...m })}
-              className={`rounded-xl border overflow-hidden text-left bg-white transition ${
-                selected?._id === m._id
-                  ? 'border-blue-600 ring-2 ring-blue-200'
-                  : 'border-slate-200 hover:border-slate-300'
-              }`}
+              disabled={loadingMore}
+              onClick={loadMore}
+              className="w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold disabled:opacity-60"
             >
-              <img
-                src={m.url}
-                alt={m.alt || m.filename}
-                className="w-full h-28 object-cover bg-slate-100"
-              />
-              <div className="p-2 text-[11px] truncate text-slate-600">{m.filename}</div>
+              {loadingMore ? 'Đang tải...' : 'Tải thêm'}
             </button>
-          ))}
+          )}
         </div>
 
         <aside className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-4 space-y-3 shadow-sm">
           {selected ? (
             <>
-              <img
-                src={selected.url}
-                alt={selected.alt || selected.filename}
-                className="w-full h-40 object-cover rounded-xl bg-slate-100"
-              />
+              <Preview media={selected} className="w-full h-40 rounded-xl" controls />
               <button
                 type="button"
                 onClick={() => navigator.clipboard?.writeText(selected.url)}

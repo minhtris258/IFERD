@@ -2,8 +2,10 @@
 import fs from 'fs/promises';
 import os from 'os';
 import path from 'path';
-import { v2 as cloudinary } from 'cloudinary';
 import { AuditLog } from '../models/AuditLog.js';
+import { Media } from '../models/Media.js';
+
+const IMAGEKIT_UPLOAD_URL = 'https://upload.imagekit.io/api/v1/files/upload';
 
 const ALLOWED_MIME = new Set([
   'image/jpeg',
@@ -35,37 +37,43 @@ function shouldEnableLocalNas() {
   return process.env.ENABLE_LOCAL_NAS_STAGING === 'true' || !process.env.VERCEL;
 }
 
-function configureCloudinary() {
-  const cloudName = cleanEnv(process.env.CLOUDINARY_CLOUD_NAME);
-  const apiKey = cleanEnv(process.env.CLOUDINARY_API_KEY);
-  const apiSecret = cleanEnv(process.env.CLOUDINARY_API_SECRET);
-
-  if (!cloudName || !apiKey || !apiSecret) {
-    throw new Error('Thiếu cấu hình Cloudinary (CLOUD_NAME, API_KEY, API_SECRET).');
-  }
-
-  cloudinary.config({ cloud_name: cloudName, api_key: apiKey, api_secret: apiSecret });
+function getImageKitKey() {
+  const key = cleanEnv(process.env.IMAGEKIT_PRIVATE_KEY);
+  if (!key) throw new Error('Thiếu cấu hình ImageKit (IMAGEKIT_PRIVATE_KEY).');
+  return key;
 }
 
 function resolveMediaType(mimetype = '') {
-  if (mimetype.startsWith('video/')) return { mediaType: 'video', resourceType: 'video' };
-  if (mimetype === 'application/pdf') return { mediaType: 'document', resourceType: 'raw' };
-  return { mediaType: 'image', resourceType: 'image' };
+  if (mimetype.startsWith('video/')) return 'video';
+  if (mimetype === 'application/pdf') return 'document';
+  return 'image';
 }
 
-function uploadBufferToCloudinary(file, folder, resourceType) {
-  return new Promise((resolve, reject) => {
-    const stream = cloudinary.uploader.upload_stream(
-      { folder, resource_type: resourceType },
-      (err, result) => (err ? reject(err) : resolve(result))
-    );
-    stream.end(file.buffer);
+async function uploadToImageKit(file, folder, fileName, privateKey) {
+  const buffer = file.buffer || (await fs.readFile(file.path));
+  const form = new FormData();
+  form.append('file', new Blob([buffer], { type: file.mimetype }), fileName);
+  form.append('fileName', fileName);
+  form.append('folder', folder);
+  form.append('useUniqueFileName', 'true');
+
+  const response = await fetch(IMAGEKIT_UPLOAD_URL, {
+    method: 'POST',
+    headers: { Authorization: `Basic ${Buffer.from(`${privateKey}:`).toString('base64')}` },
+    body: form,
   });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(result.message || `HTTP ${response.status}`);
+    error.http_code = response.status;
+    throw error;
+  }
+  return result;
 }
 
 export async function uploadMediaFiles(req, res) {
   try {
-    configureCloudinary();
+    const privateKey = getImageKitKey();
     const files = Array.isArray(req.files) ? req.files : [];
     if (files.length === 0) {
       return res.status(400).json({ success: false, message: 'Chưa chọn file tải lên.' });
@@ -81,29 +89,39 @@ export async function uploadMediaFiles(req, res) {
         return res.status(415).json({ success: false, message: `Định dạng không hỗ trợ: ${file.mimetype}` });
       }
 
-      const { mediaType, resourceType } = resolveMediaType(file.mimetype);
+      const mediaType = resolveMediaType(file.mimetype);
       const folder = `${rootFolder}/${mediaType}s`;
       let localNasPath = '';
+      const cleanName = String(file.originalname || 'file').replace(/[^a-zA-Z0-9._-]/g, '_');
 
       if (enableNas) {
-        const safeName = `${Date.now()}-${String(file.originalname || 'file').replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+        const safeName = `${Date.now()}-${cleanName}`;
         localNasPath = path.join(nasDir, mediaType, safeName);
         await fs.mkdir(path.dirname(localNasPath), { recursive: true }).catch(() => {});
         if (file.buffer) await fs.writeFile(localNasPath, file.buffer).catch(() => {});
         else if (file.path) await fs.copyFile(file.path, localNasPath).catch(() => {});
       }
 
-      const cloudResult = file.buffer
-        ? await uploadBufferToCloudinary(file, folder, resourceType)
-        : await cloudinary.uploader.upload(file.path, { folder, resource_type: resourceType });
+      const result = await uploadToImageKit(file, folder, cleanName, privateKey);
 
       if (file.path) await fs.unlink(file.path).catch(() => {});
 
+      const caption = String(file.originalname || '').replace(/\.[^/.]+$/, '');
+      await Media.create({
+        url: result.url,
+        publicId: result.fileId,
+        filename: result.name || cleanName,
+        mimeType: file.mimetype,
+        size: file.size || result.size || 0,
+        caption,
+        uploadedBy: req.user?._id,
+      });
+
       uploaded.push({
-        url: cloudResult.secure_url,
-        publicId: cloudResult.public_id,
+        url: result.url,
+        publicId: result.fileId,
         type: mediaType,
-        caption: String(file.originalname || '').replace(/\.[^/.]+$/, ''),
+        caption,
         nasPath: localNasPath,
       });
     }
@@ -124,7 +142,13 @@ export async function uploadMediaFiles(req, res) {
 
     return res.status(201).json({ success: true, data: uploaded });
   } catch (error) {
-    console.error('[UPLOAD_MEDIA_ERROR]', error?.message || error);
-    return res.status(500).json({ success: false, message: error?.message || 'Lỗi tải media lên Cloudinary.' });
+    console.error('[UPLOAD_MEDIA_ERROR]', error?.http_code, error?.message || error);
+    const fromImageKit = Boolean(error?.http_code);
+    return res.status(fromImageKit ? 502 : 500).json({
+      success: false,
+      message: fromImageKit
+        ? `ImageKit từ chối upload (${error.http_code}): ${error.message}`
+        : error?.message || 'Lỗi tải media.',
+    });
   }
 }

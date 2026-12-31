@@ -6,13 +6,14 @@ export async function listMedia(req, res, next) {
   try {
     const { q, mimeType, folder, page = 1, limit = 40 } = req.query;
     const filter = {};
+    const safeQ = String(q || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     if (folder) filter.folder = folder;
     if (mimeType) filter.mimeType = { $regex: `^${mimeType}`, $options: 'i' };
     if (q) {
       filter.$or = [
-        { filename: { $regex: q, $options: 'i' } },
-        { alt: { $regex: q, $options: 'i' } },
-        { caption: { $regex: q, $options: 'i' } },
+        { filename: { $regex: safeQ, $options: 'i' } },
+        { alt: { $regex: safeQ, $options: 'i' } },
+        { caption: { $regex: safeQ, $options: 'i' } },
       ];
     }
 
@@ -53,10 +54,25 @@ export async function deleteMedia(req, res, next) {
       Post.exists({ thumbnailUrl: doc.url, deletedAt: null }),
       Page.exists({ thumbnailUrl: doc.url, deletedAt: null }),
     ]);
-    if (usedInPost || usedInPage) {
+    const usedInContent = await Post.exists({
+      contentHtml: { $regex: doc.url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') },
+    });
+    if (usedInPost || usedInPage || usedInContent) {
       return res
         .status(400)
-        .json({ message: 'Ảnh đang được dùng làm ảnh đại diện, không thể xóa.' });
+        .json({ message: 'Tệp đang được dùng trong bài viết hoặc trang, không thể xóa.' });
+    }
+
+    // Xóa cả trên ImageKit, nếu không lần đồng bộ sau sẽ tạo lại bản ghi
+    if (doc.publicId && doc.url.includes('ik.imagekit.io')) {
+      const key = String(process.env.IMAGEKIT_PRIVATE_KEY || '').trim();
+      const response = await fetch(`https://api.imagekit.io/v1/files/${encodeURIComponent(doc.publicId)}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Basic ${Buffer.from(`${key}:`).toString('base64')}` },
+      });
+      if (!response.ok && response.status !== 404) {
+        return res.status(502).json({ message: `ImageKit không cho xóa tệp (${response.status}).` });
+      }
     }
 
     await doc.deleteOne();

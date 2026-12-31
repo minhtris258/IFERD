@@ -8,7 +8,7 @@ import {
   restoreRevision,
   updatePost,
   workflowAction,
-  getAdminPostById
+  getAdminPostById,trashPost, restorePost, deletePostPermanently
 } from '../controllers/postController.js';
 import { authenticate } from '../middlewares/auth.js';
 import { authorize } from '../middlewares/rbac.js';
@@ -28,5 +28,8 @@ router.get('/admin/posts/:id/revisions', authenticate, authorize(['posts:read'])
 router.post('/admin/posts/:id/revisions/:revisionId/restore', authenticate, authorize(['posts:update']), restoreRevision);
 router.post('/admin/posts/:id/workflow', authenticate, workflowAction);
 router.post('/admin/posts/:id/advisory-notes', authenticate, authorize(['posts:advise']), addAdvisoryNote);
+router.delete('/admin/posts/:id', authenticate, authorize(['posts:update']), trashPost);
+router.post('/admin/posts/:id/restore', authenticate, authorize(['posts:update']), restorePost);
+router.delete('/admin/posts/:id/permanent', authenticate, authorize(['posts:update']), deletePostPermanently);
 
 export default router;

@@ -42,6 +42,7 @@ export async function updateSiteSetting(req, res, next) {
       'appleTouchIcon',
       'defaultOgImage',
       'headerMenu',
+      'footerMenu',
       'licenseText',
       'hotline',
       'email',

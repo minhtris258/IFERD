@@ -36,6 +36,9 @@ export default function PostEditorPage() {
     status: 'draft',
     seo: { metaTitle: '', metaDescription: '' },
   });
+  const isPublished = form.status === 'published';
+  const canPublish = ['draft', 'pending_vp', 'pending_director', 'scheduled'].includes(form.status);
+  const canSubmit = ['draft', 'rejected'].includes(form.status);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [message, setMessage] = useState('');
@@ -162,6 +165,7 @@ export default function PostEditorPage() {
     setSaving(true);
     setError('');
     setMessage('');
+    let createdId = '';
     try {
       let currentId = id;
       const payload = {
@@ -176,6 +180,7 @@ export default function PostEditorPage() {
       } else {
         const created = await adminRequest('/admin/posts', { method: 'POST', body: payload });
         currentId = created?.data?._id;
+        createdId = currentId;
       }
 
       if (workflowAction && currentId) {
@@ -187,13 +192,14 @@ export default function PostEditorPage() {
       }
 
       setMessage(autosave ? 'Đã tự động lưu bản nháp.' : 'Đã lưu bài viết.');
-      if (!isEdit && currentId && !workflowAction) {
-        navigate(`/admin/posts/${currentId}/edit`, { replace: true });
-      }
     } catch (err) {
       setError(err.message || 'Lưu bài viết thất bại.');
     } finally {
       setSaving(false);
+      // Chuyển sang trang sửa kể cả khi workflow lỗi, để bấm lại không tạo bài trùng
+      if (createdId) {
+        navigate(`/admin/posts/${createdId}/edit`, { replace: true });
+      }
     }
   };
 
@@ -309,16 +315,18 @@ export default function PostEditorPage() {
               Trạng thái: <span className="text-blue-700">{form.status}</span>
             </div>
             <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => savePost({ autosave: true })}
-                className="flex-1 inline-flex items-center justify-center gap-1.5 border border-slate-300 hover:bg-slate-50 py-2 rounded-xl text-xs font-semibold"
-              >
-                <Save className="w-3.5 h-3.5" />
-                Lưu nháp
-              </button>
-              {supports.workflow && (
+              {!isPublished && (
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => savePost({ autosave: true })}
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 border border-slate-300 hover:bg-slate-50 py-2 rounded-xl text-xs font-semibold"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  Lưu nháp
+                </button>
+              )}
+              {supports.workflow && canSubmit && (
                 <button
                   type="button"
                   disabled={saving}
@@ -329,15 +337,17 @@ export default function PostEditorPage() {
                   Gửi duyệt
                 </button>
               )}
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() => savePost({ workflowAction: 'publish' })}
-                className="w-full inline-flex items-center justify-center gap-1.5 bg-emerald-700 hover:bg-emerald-600 text-white py-2.5 rounded-xl text-xs font-bold"
-              >
-                <CheckCircle className="w-4 h-4" />
-                Xuất bản
-              </button>
+              {(canPublish || isPublished) && (
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => savePost(isPublished ? {} : { workflowAction: 'publish' })}
+                  className="w-full inline-flex items-center justify-center gap-1.5 bg-emerald-700 hover:bg-emerald-600 text-white py-2.5 rounded-xl text-xs font-bold"
+                >
+                  <CheckCircle className="w-4 h-4" />
+                  {isPublished ? 'Cập nhật' : 'Xuất bản'}
+                </button>
+              )}
             </div>
 
             {(id || (form.slug && form.status === 'published')) && (

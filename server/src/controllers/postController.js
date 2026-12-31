@@ -75,9 +75,10 @@ export async function createPost(req, res, next) {
 
 export async function listAdminPosts(req, res, next) {
   try {
-    const { page = 1, limit = 20, status, postType, categoryId, q, departmentCode } = req.query;
+    const { page = 1, limit = 20, status, postType, categoryId, q, departmentCode, trash } = req.query;
     const filter = buildScopeFilter(req.user);
 
+    filter.deletedAt = trash === '1' ? { $ne: null } : null;
     if (status) filter.status = status;
     if (postType) filter.postType = postType;
     if (categoryId) filter.categoryIds = categoryId;
@@ -336,6 +337,62 @@ export async function getAdminPostById(req, res, next) {
     }
 
     return res.json({ data: post });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// Người không phải Viện trưởng chỉ được xoá/khôi phục bài nháp hoặc bị từ chối
+function canTrash(user, post) {
+  if (!canAccessDocumentScope(user, post)) return false;
+  if (user.roleCode === ROLES.DIRECTOR) return true;
+  return [POST_STATUS.DRAFT, POST_STATUS.REJECTED].includes(post.status);
+}
+
+async function setTrashed(req, res, next, trashed) {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ message: 'ID bài viết không hợp lệ' });
+    }
+    const post = await Post.findOne({ _id: req.params.id, deletedAt: trashed ? null : { $ne: null } });
+    if (!post) return res.status(404).json({ message: 'Không tìm thấy bài viết' });
+    if (!canTrash(req.user, post)) {
+      return res.status(403).json({ message: 'Bạn không có quyền thực hiện với bài viết này' });
+    }
+
+    post.deletedAt = trashed ? new Date() : null;
+    await post.save();
+    await writeAudit(req, trashed ? 'TRASH' : 'RESTORE_TRASH', post._id, null, {
+      title: post.title,
+      status: post.status,
+    });
+    return res.json({ data: post });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export const trashPost = (req, res, next) => setTrashed(req, res, next, true);
+export const restorePost = (req, res, next) => setTrashed(req, res, next, false);
+
+export async function deletePostPermanently(req, res, next) {
+  try {
+    if (req.user.roleCode !== ROLES.DIRECTOR) {
+      return res.status(403).json({ message: 'Chỉ Viện trưởng được xoá vĩnh viễn' });
+    }
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ message: 'ID bài viết không hợp lệ' });
+    }
+    // Chỉ xoá được bài đã nằm trong thùng rác
+    const post = await Post.findOneAndDelete({ _id: req.params.id, deletedAt: { $ne: null } });
+    if (!post) return res.status(404).json({ message: 'Bài viết không có trong thùng rác' });
+
+    await Promise.all([
+      PostRevision.deleteMany({ postId: post._id }),
+      SlugRedirect.deleteMany({ newSlug: post.slug }),
+    ]);
+    await writeAudit(req, 'DELETE_PERMANENT', post._id, { title: post.title, slug: post.slug }, null);
+    return res.json({ message: 'Đã xoá vĩnh viễn' });
   } catch (err) {
     next(err);
   }

@@ -36,6 +36,18 @@ const siteSettingSchema = new mongoose.Schema(
     key: { type: String, required: true, unique: true, default: 'default' },
     headerMenu: { type: [menuItemSchema], default: [] },
     footerMenu: { type: [menuItemSchema], default: [] },
+    siteName: { type: String, trim: true, default: 'IFERD' },
+    ...Object.fromEntries(
+      ['siteFullName', 'tagline', 'licenseText', 'hotline', 'email', 'zaloUrl', 'address', 'directorName', 'lmsUrl']
+        .map((k) => [k, { type: String, trim: true, default: '' }])
+    ),
+    showTrialBadge: { type: Boolean, default: true },
+    ...Object.fromEntries(
+      ['logo', 'logoDark', 'favicon', 'appleTouchIcon', 'defaultOgImage'].map((k) => [
+        k,
+        { url: { type: String, default: '' }, publicId: { type: String, default: '' } },
+      ])
+    ),
     widgets: {
       sidebarLeft: { type: [widgetItemSchema], default: [] },
       sidebarRight: { type: [widgetItemSchema], default: [] },

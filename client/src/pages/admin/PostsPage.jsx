@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { RefreshCw, Plus, Pencil, Eye, ExternalLink } from 'lucide-react';
+import { RefreshCw, Plus, Pencil, Eye, ExternalLink, Trash2, RotateCcw } from 'lucide-react';
 import AdminLayout from '../../layouts/AdminLayout';
 import { adminRequest } from '../../api/adminClient';
 
@@ -17,6 +17,8 @@ export default function PostsPage() {
   const [searchParams] = useSearchParams();
   const postTypeFilter = (searchParams.get('postType') || '').trim();
 
+  const isTrash = searchParams.get('trash') === '1';
+
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -27,6 +29,7 @@ export default function PostsPage() {
     try {
       const qs = new URLSearchParams({ limit: '30' });
       if (postTypeFilter) qs.set('postType', postTypeFilter);
+      if (isTrash) qs.set('trash', '1');
 
       const data = await adminRequest(`/admin/posts?${qs.toString()}`);
       setPosts(data?.data || []);
@@ -39,7 +42,22 @@ export default function PostsPage() {
 
   useEffect(() => {
     loadPosts();
-  }, [postTypeFilter]);
+  }, [postTypeFilter, isTrash]);
+
+  const runAction = async (path, method, confirmText) => {
+    if (confirmText && !window.confirm(confirmText)) return;
+    setError('');
+    try {
+      await adminRequest(path, { method });
+      await loadPosts();
+    } catch (err) {
+      alert(err?.message || 'Thao tác thất bại.');
+    }
+  };
+
+  const trashParams = new URLSearchParams(searchParams);
+  if (isTrash) trashParams.delete('trash');
+  else trashParams.set('trash', '1');
 
   const openPreview = async (postId) => {
     setError('');
@@ -82,6 +100,13 @@ export default function PostsPage() {
                 Tất cả loại
               </Link>
             )}
+            <Link
+              to={`/admin/posts?${trashParams.toString()}`}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 px-3 py-1.5 rounded-lg"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              {isTrash ? 'Quay lại danh sách' : 'Thùng rác'}
+            </Link>
             <button
               type="button"
               onClick={loadPosts}
@@ -137,40 +162,83 @@ export default function PostsPage() {
                       {p.updatedAt ? new Date(p.updatedAt).toLocaleString('vi-VN') : '-'}
                     </td>
                     <td className="px-5 py-3 text-right space-x-1">
-                      {p.status === 'published' ? (
-                        <a
-                          href={`/posts/${p.slug}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 px-2 py-1.5 rounded-lg"
-                          title="Xem bài công khai"
-                        >
-                          <ExternalLink className="w-3.5 h-3.5" />
-                        </a>
+                      {isTrash ? (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => runAction(`/admin/posts/${p._id}/restore`, 'POST')}
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 px-2.5 py-1.5 rounded-lg"
+                          >
+                            <RotateCcw className="w-3.5 h-3.5" />
+                            Khôi phục
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              runAction(
+                                `/admin/posts/${p._id}/permanent`,
+                                'DELETE',
+                                `Xoá vĩnh viễn "${p.title}"? Không thể khôi phục.`
+                              )
+                            }
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-red-700 hover:bg-red-50 px-2.5 py-1.5 rounded-lg"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            Xoá vĩnh viễn
+                          </button>
+                        </>
                       ) : (
-                        <button
-                          type="button"
-                          onClick={() => openPreview(p._id)}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 hover:bg-amber-50 px-2 py-1.5 rounded-lg"
-                          title="Xem trước bản nháp"
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                        </button>
+                        <>
+                          {p.status === 'published' ? (
+                            <a
+                              href={`/posts/${p.slug}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 px-2 py-1.5 rounded-lg"
+                              title="Xem bài công khai"
+                            >
+                              <ExternalLink className="w-3.5 h-3.5" />
+                            </a>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => openPreview(p._id)}
+                              className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 hover:bg-amber-50 px-2 py-1.5 rounded-lg"
+                              title="Xem trước bản nháp"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                          <Link
+                            to={`/admin/posts/${p._id}/edit`}
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:bg-blue-50 px-2.5 py-1.5 rounded-lg"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                            Sửa
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              runAction(
+                                `/admin/posts/${p._id}`,
+                                'DELETE',
+                                `Chuyển "${p.title}" vào thùng rác?`
+                              )
+                            }
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-red-700 hover:bg-red-50 px-2 py-1.5 rounded-lg"
+                            title="Chuyển vào thùng rác"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </>
                       )}
-                      <Link
-                        to={`/admin/posts/${p._id}/edit`}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:bg-blue-50 px-2.5 py-1.5 rounded-lg"
-                      >
-                        <Pencil className="w-3.5 h-3.5" />
-                        Sửa
-                      </Link>
                     </td>
                   </tr>
                 ))}
                 {posts.length === 0 && (
                   <tr>
                     <td colSpan={6} className="px-5 py-8 text-center text-slate-500">
-                      Chưa có bài viết nào. Bấm <strong>Thêm bài viết</strong> để tạo mới.
+                      {isTrash ? 'Thùng rác trống.' : 'Chưa có bài viết nào.'}
                     </td>
                   </tr>
                 )}
