@@ -1,19 +1,21 @@
 import { useState } from 'react';
 import { X } from 'lucide-react';
+import { notify } from '../../utils/notify';
 
 export default function RegisterModal({ isOpen, onClose }) {
-  const [done, setDone] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   if (!isOpen) return null;
 
   const onSubmit = (e) => {
     e.preventDefault();
-    setDone(true);
+    setSubmitting(true);
+    notify.success('Đã gửi đăng ký thành công!', 'register-submit-success');
     e.currentTarget.reset();
     setTimeout(() => {
-      setDone(false);
+      setSubmitting(false);
       onClose();
-    }, 1000);
+    }, 600);
   };
 
   return (
@@ -34,10 +36,13 @@ export default function RegisterModal({ isOpen, onClose }) {
           <input required type="tel" placeholder="Số điện thoại *" className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm" />
           <input required type="email" placeholder="Email *" className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm" />
           <textarea rows="2" placeholder="Ghi chú thêm" className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm" />
-          <button type="submit" className="w-full bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold py-3 rounded-lg">
-            GỬI THÔNG TIN ĐĂNG KÝ
+          <button
+            type="submit"
+            disabled={submitting}
+            className="w-full bg-amber-500 hover:bg-amber-600 disabled:opacity-60 text-slate-900 font-bold py-3 rounded-lg"
+          >
+            {submitting ? 'ĐANG GỬI...' : 'GỬI THÔNG TIN ĐĂNG KÝ'}
           </button>
-          {done && <p className="text-xs text-emerald-700 text-center">Đã gửi đăng ký thành công!</p>}
         </form>
       </div>
     </div>

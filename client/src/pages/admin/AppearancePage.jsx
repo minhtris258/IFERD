@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import AdminLayout from '../../layouts/AdminLayout';
 import { adminRequest, uploadMedia } from '../../api/adminClient';
+import { notify } from '../../utils/notify';
 
 const EMPTY_SETTING = {
   siteName: 'IFERD',
@@ -55,15 +56,12 @@ export default function AppearancePage() {
   const [editingSlideId, setEditingSlideId] = useState('');
   const [saving, setSaving] = useState(false);
   const [uploadingField, setUploadingField] = useState('');
-  const [message, setMessage] = useState('');
-  const [error, setError] = useState('');
 
-  const loadAll = async () => {
-    setError('');
+  const loadAll = async (skipCache = false) => {
     try {
       const [sRes, slRes] = await Promise.all([
-        adminRequest('/admin/site-setting'),
-        adminRequest('/admin/slides'),
+        adminRequest('/admin/site-setting', { skipCache }),
+        adminRequest('/admin/slides', { skipCache }),
       ]);
       const data = sRes?.data || {};
       setSetting({ ...EMPTY_SETTING, ...data });
@@ -83,7 +81,7 @@ export default function AppearancePage() {
       );
       setSlides(slRes?.data || []);
     } catch (err) {
-      setError(err.message || 'Không tải được cấu hình giao diện.');
+      notify.error(err?.message || 'Không tải được cấu hình giao diện.');
     }
   };
 
@@ -93,7 +91,6 @@ export default function AppearancePage() {
 
   const handleBrandUpload = async (field, fileList) => {
     setUploadingField(field);
-    setError('');
     try {
       const uploaded = await uploadMedia(fileList);
       const first = uploaded[0];
@@ -102,9 +99,9 @@ export default function AppearancePage() {
         ...prev,
         [field]: { url: first.url, publicId: first.publicId || '' },
       }));
-      setMessage(`Đã tải ${field} lên ImageKit. Nhớ bấm Lưu cấu hình.`);
+      notify.success(`Đã tải ${field} lên ImageKit. Nhớ bấm Lưu cấu hình.`);
     } catch (err) {
-      setError(err.message || 'Lỗi upload ảnh.');
+      notify.error(err?.message || 'Lỗi upload ảnh.');
     } finally {
       setUploadingField('');
     }
@@ -113,17 +110,15 @@ export default function AppearancePage() {
   const handleSaveSetting = async (e) => {
     e.preventDefault();
     setSaving(true);
-    setError('');
-    setMessage('');
     try {
       const res = await adminRequest('/admin/site-setting', {
         method: 'PATCH',
         body: { ...setting, footerMenu: undefined },
       });
       setSetting({ ...EMPTY_SETTING, ...(res?.data || {}) });
-      setMessage('Đã lưu Logo, Icon web và thông tin hiển thị.');
+      notify.success('Đã lưu Logo, Icon web và thông tin hiển thị.');
     } catch (err) {
-      setError(err.message || 'Lưu cấu hình thất bại.');
+      notify.error(err?.message || 'Lưu cấu hình thất bại.');
     } finally {
       setSaving(false);
     }
@@ -151,7 +146,7 @@ export default function AppearancePage() {
         )
       );
       setEditingFooterId('');
-      setMessage('Đã cập nhật mục footer.');
+      notify.success('Đã cập nhật mục footer.');
     } else {
       persistFooter((prev) => [
         ...prev,
@@ -167,7 +162,7 @@ export default function AppearancePage() {
           isActive: Boolean(footerForm.isActive),
         },
       ]);
-      setMessage('Đã thêm mục footer.');
+      notify.success('Đã thêm mục footer.');
     }
     setFooterForm(EMPTY_FOOTER_ITEM);
   };
@@ -201,8 +196,6 @@ export default function AppearancePage() {
     const list = typeof change === 'function' ? change(footerMenu) : change;
     setFooterMenu(list);
     setSaving(true);
-    setError('');
-    setMessage('');
     try {
       const normalized = list.map((item, idx) => ({
         id: item.id || makeFooterId(),
@@ -222,10 +215,10 @@ export default function AppearancePage() {
       const saved = Array.isArray(res?.data?.footerMenu) ? res.data.footerMenu : normalized;
       setSetting((prev) => ({ ...prev, footerMenu: saved }));
       setFooterMenu(saved);
-      setMessage('Đã lưu Footer.');
+      notify.success('Đã lưu Footer.');
     } catch (err) {
-      setError(err.message || 'Lưu Footer thất bại.');
-      loadAll();
+      notify.error(err?.message || 'Lưu Footer thất bại.');
+      loadAll(true);
     } finally {
       setSaving(false);
     }
@@ -233,14 +226,14 @@ export default function AppearancePage() {
 
   const handleSlideUpload = async (fileList) => {
     setUploadingField('slide');
-    setError('');
     try {
       const uploaded = await uploadMedia(fileList);
       if (uploaded[0]?.url) {
         setSlideForm((prev) => ({ ...prev, imageUrl: uploaded[0].url }));
+        notify.success('Đã tải ảnh slide.');
       }
     } catch (err) {
-      setError(err.message || 'Lỗi upload ảnh slide.');
+      notify.error(err?.message || 'Lỗi upload ảnh slide.');
     } finally {
       setUploadingField('');
     }
@@ -249,27 +242,25 @@ export default function AppearancePage() {
   const handleSaveSlide = async (e) => {
     e.preventDefault();
     setSaving(true);
-    setError('');
-    setMessage('');
     try {
       if (editingSlideId) {
         await adminRequest(`/admin/slides/${editingSlideId}`, {
           method: 'PATCH',
           body: slideForm,
         });
-        setMessage('Đã cập nhật slide.');
+        notify.success('Đã cập nhật slide.');
       } else {
         await adminRequest('/admin/slides', {
           method: 'POST',
           body: { ...slideForm, order: slides.length },
         });
-        setMessage('Đã thêm slide mới.');
+        notify.success('Đã thêm slide mới.');
       }
       setSlideForm(EMPTY_SLIDE);
       setEditingSlideId('');
-      await loadAll();
+      await loadAll(true);
     } catch (err) {
-      setError(err.message || 'Lưu slide thất bại.');
+      notify.error(err?.message || 'Lưu slide thất bại.');
     } finally {
       setSaving(false);
     }
@@ -285,25 +276,35 @@ export default function AppearancePage() {
     setSlides(copy.map((s, idx) => ({ ...s, order: idx })));
     try {
       await adminRequest('/admin/slides/reorder', { method: 'PATCH', body: { items } });
+      notify.success('Đã cập nhật thứ tự slide.');
     } catch (err) {
-      setError(err.message);
-      loadAll();
+      notify.error(err?.message || 'Thao tác thất bại.');
+      loadAll(true);
     }
   };
 
   const toggleSlideActive = async (slide) => {
-    setError('');
-    await adminRequest(`/admin/slides/${slide._id}`, {
-      method: 'PATCH',
-      body: { isActive: !slide.isActive },
-    });
-    loadAll();
+    try {
+      await adminRequest(`/admin/slides/${slide._id}`, {
+        method: 'PATCH',
+        body: { isActive: !slide.isActive },
+      });
+      notify.success(slide.isActive ? 'Đã ẩn slide.' : 'Đã hiện slide.');
+      await loadAll(true);
+    } catch (err) {
+      notify.error(err?.message || 'Thao tác thất bại.');
+    }
   };
 
   const deleteSlide = async (id) => {
     if (!window.confirm('Xóa slide này?')) return;
-    await adminRequest(`/admin/slides/${id}`, { method: 'DELETE' });
-    loadAll();
+    try {
+      await adminRequest(`/admin/slides/${id}`, { method: 'DELETE' });
+      notify.success('Đã xóa slide.');
+      await loadAll(true);
+    } catch (err) {
+      notify.error(err?.message || 'Thao tác thất bại.');
+    }
   };
 
   const input = 'w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white';
@@ -348,7 +349,6 @@ export default function AppearancePage() {
       )}
     </div>
   );
-  // Một dòng danh sách dùng chung cho slide và footer
   const row = ({ id, index, count, image, title, sub, active, move, toggle, edit, remove }) => (
     <div key={id} className={`flex flex-wrap items-center gap-3 p-3 border-b border-slate-100 ${active ? '' : 'opacity-50'}`}>
       <span className="w-5 text-xs text-slate-400">{index + 1}</span>
@@ -383,8 +383,6 @@ export default function AppearancePage() {
           </button>
         ))}
       </div>
-      {message && <div className="mb-4 p-3 rounded-xl bg-emerald-50 text-emerald-800 text-sm">{message}</div>}
-      {error && <div className="mb-4 p-3 rounded-xl bg-red-50 text-red-700 text-sm">{error}</div>}
 
       {tab === 'branding' && (
         <form onSubmit={handleSaveSetting} className="space-y-4">
@@ -455,12 +453,12 @@ export default function AppearancePage() {
               row({
                 id: s._id, index, count: slides.length, image: s.imageUrl, title: s.title, sub: s.subtitle,
                 active: s.isActive, move: moveSlide,
-                toggle: () => toggleSlideActive(s).catch((err) => setError(err.message)),
+                toggle: () => toggleSlideActive(s),
                 edit: () => {
                   setEditingSlideId(s._id);
                   setSlideForm(Object.fromEntries(Object.keys(EMPTY_SLIDE).map((k) => [k, s[k] ?? EMPTY_SLIDE[k]])));
                 },
-                remove: () => deleteSlide(s._id).catch((err) => setError(err.message)),
+                remove: () => deleteSlide(s._id),
               })
             )}
           </div>

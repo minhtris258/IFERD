@@ -4,6 +4,7 @@ import { Save, CheckCircle, Upload, ExternalLink, ArrowLeft, Eye } from 'lucide-
 import AdminLayout from '../../layouts/AdminLayout';
 import RichTextEditor from '../../components/admin/RichTextEditor';
 import { adminRequest, uploadMedia } from '../../api/adminClient';
+import { notify } from '../../utils/notify';
 
 const EMPTY_FORM = {
   title: '',
@@ -29,8 +30,6 @@ export default function PageEditorPage() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [message, setMessage] = useState('');
-  const [error, setError] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -64,7 +63,7 @@ export default function PageEditorPage() {
           });
         })
         .catch((err) => {
-          if (active) setError(err.message || 'Không tải được trang.');
+          if (active) notify.error(err?.message || 'Không tải được trang.');
         });
     }
 
@@ -81,14 +80,14 @@ export default function PageEditorPage() {
   const handleThumbUpload = async (files) => {
     if (!files?.length) return;
     setUploading(true);
-    setError('');
     try {
       const uploaded = await uploadMedia(files);
       if (uploaded[0]?.url) {
         setForm((prev) => ({ ...prev, thumbnailUrl: uploaded[0].url }));
+        notify.success('Đã tải ảnh đại diện.');
       }
     } catch (err) {
-      setError(err.message || 'Tải ảnh thất bại.');
+      notify.error(err?.message || 'Tải ảnh thất bại.');
     } finally {
       setUploading(false);
     }
@@ -96,21 +95,20 @@ export default function PageEditorPage() {
 
   const handlePreview = async () => {
     if (!isEdit) {
-      setError('Vui lòng lưu bản nháp trước khi xem trước.');
+      notify.warn('Vui lòng lưu bản nháp trước khi xem trước.');
       return;
     }
     setPreviewing(true);
-    setError('');
     try {
       const res = await adminRequest(`/admin/pages/${id}/preview-token`, { method: 'POST' });
       const url = res?.data?.url;
       if (url) {
         window.open(url, '_blank', 'noopener,noreferrer');
       } else {
-        setError('Không nhận được đường dẫn xem trước.');
+        notify.error('Không nhận được đường dẫn xem trước.');
       }
     } catch (err) {
-      setError(err.message || 'Không tạo được link xem trước.');
+      notify.error(err?.message || 'Không tạo được link xem trước.');
     } finally {
       setPreviewing(false);
     }
@@ -118,13 +116,11 @@ export default function PageEditorPage() {
 
   const handleSave = async (nextStatus) => {
     if (!form.title.trim()) {
-      setError('Vui lòng nhập tiêu đề trang.');
+      notify.warn('Vui lòng nhập tiêu đề trang.');
       return;
     }
 
     setSaving(true);
-    setError('');
-    setMessage('');
     try {
       const payload = {
         ...form,
@@ -156,7 +152,7 @@ export default function PageEditorPage() {
           slug: saved.slug || prev.slug,
           status: saved.status || payload.status,
         }));
-        setMessage(
+        notify.success(
           payload.status === 'published' ? 'Đã xuất bản trang.' : 'Đã lưu bản nháp trang.'
         );
         if (!isEdit && saved._id) {
@@ -164,7 +160,7 @@ export default function PageEditorPage() {
         }
       }
     } catch (err) {
-      setError(err.message || 'Lưu trang thất bại.');
+      notify.error(err?.message || 'Lưu trang thất bại.');
     } finally {
       setSaving(false);
     }
@@ -208,17 +204,6 @@ export default function PageEditorPage() {
           )}
         </div>
       </div>
-
-      {message && (
-        <div className="mb-4 px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">
-          {message}
-        </div>
-      )}
-      {error && (
-        <div className="mb-4 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
-          {error}
-        </div>
-      )}
 
       <div className="grid lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-8 space-y-4">

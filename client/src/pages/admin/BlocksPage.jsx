@@ -2,19 +2,18 @@ import { useEffect, useState } from 'react';
 import { Plus, Trash2, Copy } from 'lucide-react';
 import AdminLayout from '../../layouts/AdminLayout';
 import { adminRequest } from '../../api/adminClient';
+import { notify } from '../../utils/notify';
 
 export default function BlocksPage() {
   const [blocks, setBlocks] = useState([]);
   const [form, setForm] = useState({ title: '', slug: '', description: '', html: '' });
-  const [message, setMessage] = useState('');
-  const [error, setError] = useState('');
 
-  const load = async () => {
+  const load = async (skipCache = false) => {
     try {
-      const res = await adminRequest('/admin/blocks');
+      const res = await adminRequest('/admin/blocks', { skipCache });
       setBlocks(res?.data || []);
     } catch (err) {
-      setError(err.message || 'Không tải được danh sách block.');
+      notify.error(err?.message || 'Không tải được danh sách block.');
     }
   };
 
@@ -24,31 +23,38 @@ export default function BlocksPage() {
 
   const handleCreate = async (e) => {
     e.preventDefault();
-    setError('');
-    setMessage('');
     try {
       await adminRequest('/admin/blocks', { method: 'POST', body: form });
       setForm({ title: '', slug: '', description: '', html: '' });
-      setMessage('Đã tạo Reusable Block.');
-      await load();
+      notify.success('Đã tạo Reusable Block.');
+      await load(true);
     } catch (err) {
-      setError(err.message || 'Tạo block thất bại.');
+      notify.error(err?.message || 'Tạo block thất bại.');
+    }
+  };
+
+  const handleCopy = async (slug) => {
+    try {
+      await navigator.clipboard?.writeText(`[block slug="${slug}"]`);
+      notify.success('Đã sao chép shortcode.');
+    } catch {
+      notify.warn('Không thể sao chép tự động.');
+    }
+  };
+
+  const handleDelete = async (id) => {
+    if (!window.confirm('Xóa block này?')) return;
+    try {
+      await adminRequest(`/admin/blocks/${id}`, { method: 'DELETE' });
+      notify.success('Đã xóa block.');
+      await load(true);
+    } catch (err) {
+      notify.error(err?.message || 'Xóa block thất bại.');
     }
   };
 
   return (
     <AdminLayout title="Reusable Blocks & Shortcodes">
-      {message && (
-        <div className="mb-4 px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">
-          {message}
-        </div>
-      )}
-      {error && (
-        <div className="mb-4 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
-          {error}
-        </div>
-      )}
-
       <div className="grid lg:grid-cols-12 gap-6 items-start">
         <form
           onSubmit={handleCreate}
@@ -96,7 +102,7 @@ export default function BlocksPage() {
               <div className="flex gap-1">
                 <button
                   type="button"
-                  onClick={() => navigator.clipboard?.writeText(`[block slug="${b.slug}"]`)}
+                  onClick={() => handleCopy(b.slug)}
                   className="p-2 rounded-lg hover:bg-slate-100"
                   title="Copy shortcode"
                 >
@@ -104,10 +110,7 @@ export default function BlocksPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={async () => {
-                    await adminRequest(`/admin/blocks/${b._id}`, { method: 'DELETE' });
-                    load();
-                  }}
+                  onClick={() => handleDelete(b._id)}
                   className="p-2 rounded-lg hover:bg-red-50 text-red-600"
                   title="Xóa block"
                 >

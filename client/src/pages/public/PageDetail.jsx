@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import HeaderNav from '../../components/public/HeaderNav';
+import { notify } from '../../utils/notify';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:5000/api';
 
@@ -35,7 +36,10 @@ export default function PageDetail() {
         }
       })
       .catch((err) => {
-        if (active) setError(err.message || 'Không tải được trang.');
+        if (!active) return;
+        const msg = err?.message || 'Không tải được trang.';
+        setError(msg);
+        notify.error(msg, `page-detail-${slug}`);
       })
       .finally(() => {
         if (active) setLoading(false);

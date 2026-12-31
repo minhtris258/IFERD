@@ -3,20 +3,19 @@ import { Link } from 'react-router-dom';
 import { FileCode2, Plus, Pencil, Trash2, RefreshCw, Eye, ExternalLink } from 'lucide-react';
 import AdminLayout from '../../layouts/AdminLayout';
 import { adminRequest } from '../../api/adminClient';
+import { notify } from '../../utils/notify';
 
 export default function PagesPage() {
   const [pages, setPages] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
 
-  const loadPages = async () => {
+  const loadPages = async (skipCache = false) => {
     setLoading(true);
-    setError('');
     try {
-      const res = await adminRequest('/admin/pages');
+      const res = await adminRequest('/admin/pages', { skipCache });
       setPages(res?.data || []);
     } catch (err) {
-      setError(err.message || 'Không tải được danh sách trang.');
+      notify.error(err?.message || 'Không tải được danh sách trang.');
     } finally {
       setLoading(false);
     }
@@ -27,26 +26,27 @@ export default function PagesPage() {
   }, []);
 
   const openPreview = async (pageId) => {
-    setError('');
     try {
       const res = await adminRequest(`/admin/pages/${pageId}/preview-token`, { method: 'POST' });
       const url = res?.data?.url;
       if (url) {
         window.open(url, '_blank', 'noopener,noreferrer');
       } else {
-        setError('Không nhận được đường dẫn xem trước.');
+        notify.error('Không nhận được đường dẫn xem trước.');
       }
     } catch (err) {
-      setError(err.message || 'Không tạo được link xem trước.');
+      notify.error(err?.message || 'Không tạo được link xem trước.');
     }
   };
 
   const handleDelete = async (id) => {
+    if (!window.confirm('Xóa trang này?')) return;
     try {
       await adminRequest(`/admin/pages/${id}`, { method: 'DELETE' });
-      await loadPages();
+      notify.success('Đã xóa trang.');
+      await loadPages(true);
     } catch (err) {
-      setError(err.message || 'Xóa trang thất bại.');
+      notify.error(err?.message || 'Xóa trang thất bại.');
     }
   };
 
@@ -61,7 +61,7 @@ export default function PagesPage() {
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={loadPages}
+              onClick={() => loadPages(true)}
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50 px-3 py-1.5 rounded-lg"
             >
               <RefreshCw className="w-3.5 h-3.5" />
@@ -78,9 +78,8 @@ export default function PagesPage() {
         </div>
 
         {loading && <div className="p-6 text-sm text-slate-500">Đang tải...</div>}
-        {error && <div className="p-6 text-sm text-red-600">{error}</div>}
 
-        {!loading && !error && (
+        {!loading && (
           <table className="w-full text-sm text-left">
             <thead className="bg-slate-50 text-slate-600 text-xs uppercase">
               <tr>

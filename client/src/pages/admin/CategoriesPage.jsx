@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight, Pencil, Plus, Trash2 } from 'lucide-react';
 import AdminLayout from '../../layouts/AdminLayout';
 import { adminRequest } from '../../api/adminClient';
+import { notify } from '../../utils/notify';
 
 function getParentId(cat) {
   if (!cat?.parentId) return '';
@@ -50,7 +51,6 @@ function buildCategoryTreeRows(items = []) {
 
   walk('__root__', 0);
 
-  // Phòng hờ nếu có node bị cô lập do chu trình
   for (const item of items) {
     const id = String(item._id);
     if (!visited.has(id)) {
@@ -84,19 +84,17 @@ export default function CategoriesPage() {
   const [description, setDescription] = useState('');
   const [order, setOrder] = useState(0);
   const [editingId, setEditingId] = useState('');
-  const [error, setError] = useState('');
-  const [message, setMessage] = useState('');
   const [keyword, setKeyword] = useState('');
   const [collapsed, setCollapsed] = useState(() => new Set());
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  const loadCategories = async () => {
+  const loadCategories = async (skipCache = false) => {
     try {
-      const res = await adminRequest('/admin/categories');
+      const res = await adminRequest('/admin/categories', { skipCache });
       setCategories(res?.data || []);
     } catch (err) {
-      setError(err.message || 'Không tải được danh mục.');
+      notify.error(err?.message || 'Không tải được danh mục.');
     } finally {
       setLoading(false);
     }
@@ -123,8 +121,6 @@ export default function CategoriesPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError('');
-    setMessage('');
     setSaving(true);
     try {
       const payload = {
@@ -135,15 +131,15 @@ export default function CategoriesPage() {
       };
       if (editingId) {
         await adminRequest(`/admin/categories/${editingId}`, { method: 'PATCH', body: payload });
-        setMessage('Đã cập nhật danh mục.');
+        notify.success('Đã cập nhật danh mục.');
       } else {
         await adminRequest('/admin/categories', { method: 'POST', body: payload });
-        setMessage('Đã tạo danh mục.');
+        notify.success('Đã tạo danh mục.');
       }
       resetForm();
-      await loadCategories();
+      await loadCategories(true);
     } catch (err) {
-      setError(err.message || 'Lưu danh mục thất bại.');
+      notify.error(err?.message || 'Lưu danh mục thất bại.');
     } finally {
       setSaving(false);
     }
@@ -151,15 +147,13 @@ export default function CategoriesPage() {
 
   const handleDelete = async ({ _id, name: label }) => {
     if (!window.confirm(`Xóa danh mục "${label}"?`)) return;
-    setError('');
-    setMessage('');
     try {
       await adminRequest(`/admin/categories/${_id}`, { method: 'DELETE' });
       if (editingId === _id) resetForm();
-      setMessage(`Đã xóa danh mục "${label}".`);
-      await loadCategories();
+      notify.success(`Đã xóa danh mục "${label}".`);
+      await loadCategories(true);
     } catch (err) {
-      setError(err.message || 'Không thể xóa danh mục.');
+      notify.error(err?.message || 'Không thể xóa danh mục.');
     }
   };
 
@@ -211,11 +205,6 @@ export default function CategoriesPage() {
 
   return (
     <AdminLayout title="Danh mục">
-      <div aria-live="polite">
-        {message && <div className="mb-4 rounded-lg border-l-4 border-emerald-500 bg-white p-3 text-sm">{message}</div>}
-        {error && <div className="mb-4 rounded-lg border-l-4 border-red-500 bg-white p-3 text-sm text-red-700">{error}</div>}
-      </div>
-
       <div className="grid lg:grid-cols-[320px_minmax(0,1fr)] gap-5 items-start">
         <form onSubmit={handleSubmit} className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
           <h2 className="font-bold text-slate-900">{editingId ? 'Sửa danh mục' : 'Thêm danh mục mới'}</h2>

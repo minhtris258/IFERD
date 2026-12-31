@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { Trash2, X } from 'lucide-react';
 import AdminLayout from '../../layouts/AdminLayout';
 import { adminRequest } from '../../api/adminClient';
+import { notify } from '../../utils/notify';
 
 export default function TaxonomiesPage() {
   const [tags, setTags] = useState([]);
@@ -13,23 +14,21 @@ export default function TaxonomiesPage() {
     postTypes: '',
     hierarchical: false,
   });
-  const [message, setMessage] = useState('');
-  const [error, setError] = useState('');
   const [keyword, setKeyword] = useState('');
   const [postTypes, setPostTypes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  const loadAll = async () => {
+  const loadAll = async (skipCache = false) => {
     try {
       const [tRes, txRes] = await Promise.all([
-        adminRequest('/admin/tags'),
-        adminRequest('/admin/taxonomies'),
+        adminRequest('/admin/tags', { skipCache }),
+        adminRequest('/admin/taxonomies', { skipCache }),
       ]);
       setTags(tRes?.data || []);
       setTaxonomies(txRes?.data || []);
     } catch (err) {
-      setError(err.message || 'Không tải được dữ liệu phân loại.');
+      notify.error(err?.message || 'Không tải được dữ liệu phân loại.');
     } finally {
       setLoading(false);
     }
@@ -39,21 +38,19 @@ export default function TaxonomiesPage() {
     loadAll();
     adminRequest('/admin/post-types')
       .then((res) => setPostTypes(res?.data || []))
-      .catch(() => setError('Không tải được danh sách loại nội dung.'));
+      .catch(() => notify.error('Không tải được danh sách loại nội dung.'));
   }, []);
 
   const handleAddTag = async (e) => {
     e.preventDefault();
-    setError('');
-    setMessage('');
     setSaving(true);
     try {
       await adminRequest('/admin/tags', { method: 'POST', body: { name: tagName.trim() } });
       setTagName('');
-      setMessage('Đã thêm thẻ (Tag).');
-      await loadAll();
+      notify.success('Đã thêm thẻ (Tag).');
+      await loadAll(true);
     } catch (err) {
-      setError(err.message || 'Thêm thẻ thất bại.');
+      notify.error(err?.message || 'Thêm thẻ thất bại.');
     } finally {
       setSaving(false);
     }
@@ -61,8 +58,6 @@ export default function TaxonomiesPage() {
 
   const handleAddTax = async (e) => {
     e.preventDefault();
-    setError('');
-    setMessage('');
     setSaving(true);
     try {
       await adminRequest('/admin/taxonomies', {
@@ -73,10 +68,10 @@ export default function TaxonomiesPage() {
         },
       });
       setTaxForm({ label: '', slug: '', postTypes: '', hierarchical: false });
-      setMessage('Đã tạo Custom Taxonomy.');
-      await loadAll();
+      notify.success('Đã tạo Custom Taxonomy.');
+      await loadAll(true);
     } catch (err) {
-      setError(err.message || 'Tạo Taxonomy thất bại.');
+      notify.error(err?.message || 'Tạo Taxonomy thất bại.');
     } finally {
       setSaving(false);
     }
@@ -84,14 +79,12 @@ export default function TaxonomiesPage() {
 
   const remove = async (path, label) => {
     if (!window.confirm(`Xóa "${label}"?`)) return;
-    setError('');
-    setMessage('');
     try {
       await adminRequest(path, { method: 'DELETE' });
-      setMessage(`Đã xóa "${label}".`);
-      await loadAll();
+      notify.success(`Đã xóa "${label}".`);
+      await loadAll(true);
     } catch (err) {
-      setError(err.message || 'Không thể xóa.');
+      notify.error(err?.message || 'Không thể xóa.');
     }
   };
 
@@ -115,11 +108,6 @@ export default function TaxonomiesPage() {
 
   return (
     <AdminLayout title="Thẻ & phân loại">
-      <div aria-live="polite">
-        {message && <div className="mb-4 rounded-lg border-l-4 border-emerald-500 bg-white p-3 text-sm">{message}</div>}
-        {error && <div className="mb-4 rounded-lg border-l-4 border-red-500 bg-white p-3 text-sm text-red-700">{error}</div>}
-      </div>
-
       <div className="grid xl:grid-cols-2 gap-5 items-start">
         <section className={card}>
           <div>

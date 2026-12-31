@@ -2,17 +2,16 @@ import { useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import AdminLayout from '../../layouts/AdminLayout';
 import { getStoredToken } from '../../store/authStore';
+import { notify } from '../../utils/notify';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
 
 export default function AuditLogsPage() {
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
 
   const loadLogs = async () => {
     setLoading(true);
-    setError('');
     try {
       const token = getStoredToken();
       const res = await fetch(`${API_BASE}/admin/audit-logs?limit=50`, {
@@ -23,7 +22,7 @@ export default function AuditLogsPage() {
       if (!res.ok) throw new Error(data?.message || `HTTP ${res.status}`);
       setLogs(data?.data || []);
     } catch (err) {
-      setError(err?.message || 'Không tải được nhật ký kiểm toán.');
+      notify.error(err?.message || 'Không tải được nhật ký kiểm toán.');
     } finally {
       setLoading(false);
     }
@@ -51,9 +50,8 @@ export default function AuditLogsPage() {
         </div>
 
         {loading && <div className="p-6 text-sm text-slate-500">Đang tải dữ liệu...</div>}
-        {!loading && error && <div className="p-6 text-sm text-red-600">{error}</div>}
 
-        {!loading && !error && (
+        {!loading && (
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left">
               <thead className="bg-slate-50 text-slate-600 text-xs uppercase">

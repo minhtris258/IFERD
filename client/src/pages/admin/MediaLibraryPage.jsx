@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Upload, Trash2, Copy, Search } from 'lucide-react';
 import AdminLayout from '../../layouts/AdminLayout';
 import { adminRequest, uploadMedia } from '../../api/adminClient';
+import { notify } from '../../utils/notify';
 
 function Preview({ media, className, controls = false }) {
   const type = media.mimeType || '';
@@ -40,14 +41,12 @@ export default function MediaLibraryPage() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [selected, setSelected] = useState(null);
   const [uploading, setUploading] = useState(false);
-  const [message, setMessage] = useState('');
-  const [error, setError] = useState('');
 
-  const loadMedia = async (query = q, nextPage = 1) => {
+  const loadMedia = async (query = q, nextPage = 1, skipCache = false) => {
     try {
       const qs = new URLSearchParams({ page: String(nextPage), limit: '60' });
       if (query.trim()) qs.set('q', query.trim());
-      const res = await adminRequest(`/admin/media?${qs.toString()}`);
+      const res = await adminRequest(`/admin/media?${qs.toString()}`, { skipCache });
       const data = res?.data || [];
       setItems((prev) => {
         if (nextPage === 1) return data;
@@ -57,7 +56,7 @@ export default function MediaLibraryPage() {
       setPage(nextPage);
       setTotal(res?.pagination?.total || 0);
     } catch (err) {
-      setError(err.message || 'Không tải được thư viện media.');
+      notify.error(err?.message || 'Không tải được thư viện media.');
     }
   };
 
@@ -74,14 +73,12 @@ export default function MediaLibraryPage() {
   const handleUpload = async (files) => {
     if (!files?.length) return;
     setUploading(true);
-    setError('');
-    setMessage('');
     try {
       await uploadMedia(files);
-      setMessage('Đã tải tệp lên thư viện.');
-      await loadMedia();
+      notify.success('Đã tải tệp lên thư viện.');
+      await loadMedia(q, 1, true);
     } catch (err) {
-      setError(err.message || 'Tải tệp thất bại.');
+      notify.error(err?.message || 'Tải tệp thất bại.');
     } finally {
       setUploading(false);
     }
@@ -89,8 +86,6 @@ export default function MediaLibraryPage() {
 
   const handleSaveMeta = async () => {
     if (!selected) return;
-    setError('');
-    setMessage('');
     try {
       await adminRequest(`/admin/media/${selected._id}`, {
         method: 'PATCH',
@@ -100,44 +95,41 @@ export default function MediaLibraryPage() {
           folder: selected.folder || 'general',
         },
       });
-      setMessage('Đã lưu metadata media.');
-      await loadMedia();
+      notify.success('Đã lưu metadata media.');
+      await loadMedia(q, 1, true);
     } catch (err) {
-      setError(err.message || 'Lưu metadata thất bại.');
+      notify.error(err?.message || 'Lưu metadata thất bại.');
     }
   };
 
   const handleDelete = async (id) => {
-    setError('');
-    setMessage('');
+    if (!window.confirm('Xóa tệp media này?')) return;
     try {
       await adminRequest(`/admin/media/${id}`, { method: 'DELETE' });
       setSelected(null);
-      setMessage('Đã xóa tệp media.');
-      await loadMedia();
+      notify.success('Đã xóa tệp media.');
+      await loadMedia(q, 1, true);
     } catch (err) {
-      setError(err.message || 'Không thể xóa tệp.');
+      notify.error(err?.message || 'Không thể xóa tệp.');
+    }
+  };
+
+  const handleCopyUrl = async (url) => {
+    try {
+      await navigator.clipboard?.writeText(url);
+      notify.success('Đã sao chép URL.');
+    } catch {
+      notify.warn('Không thể sao chép URL.');
     }
   };
 
   return (
     <AdminLayout title="Thư viện Media">
-      {message && (
-        <div className="mb-4 px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">
-          {message}
-        </div>
-      )}
-      {error && (
-        <div className="mb-4 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
-          {error}
-        </div>
-      )}
-
       <div className="mb-4 flex flex-wrap gap-3 items-center justify-between">
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            loadMedia(q);
+            loadMedia(q, 1, true);
           }}
           className="flex gap-2"
         >
@@ -208,7 +200,7 @@ export default function MediaLibraryPage() {
               <Preview media={selected} className="w-full h-40 rounded-xl" controls />
               <button
                 type="button"
-                onClick={() => navigator.clipboard?.writeText(selected.url)}
+                onClick={() => handleCopyUrl(selected.url)}
                 className="w-full inline-flex items-center justify-center gap-1.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold"
               >
                 <Copy className="w-3.5 h-3.5" />

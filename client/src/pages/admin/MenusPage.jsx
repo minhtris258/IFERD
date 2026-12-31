@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import AdminLayout from '../../layouts/AdminLayout';
 import { adminRequest } from '../../api/adminClient';
+import { notify } from '../../utils/notify';
 
 const LEVEL_STYLES = [
     'border-l-4 border-l-blue-700 bg-white',
@@ -126,9 +127,6 @@ export default function MenusPage() {
     const [target, setTarget] = useState('_self');
 
     const [saving, setSaving] = useState(false);
-    const [message, setMessage] = useState('');
-    const [error, setError] = useState('');
-
     useEffect(() => {
         let active = true;
         Promise.all([
@@ -186,7 +184,7 @@ export default function MenusPage() {
         };
         setMenuItems((prev) => [...prev, nextItem]);
         setActiveEditId(nextItem.id);
-        setMessage(`Đã thêm "${nextItem.label}". Nhớ bấm Lưu Menu Header.`);
+        notify.success(`Đã thêm "${nextItem.label}". Nhớ bấm Lưu Menu Header.`);
     };
 
     const handleAddCategory = () => {
@@ -316,8 +314,6 @@ export default function MenusPage() {
 
     const handleSave = async () => {
         setSaving(true);
-        setError('');
-        setMessage('');
         try {
             const normalized = flatMenu.map((it, idx) => ({
                 id: it.id,
@@ -334,27 +330,16 @@ export default function MenusPage() {
                 method: 'PATCH',
                 body: { headerMenu: normalized },
             });
-            setMessage('Đã lưu cấu trúc Menu đa cấp.');
+            notify.success('Đã lưu cấu trúc Menu đa cấp.');
         } catch (err) {
-            setError(err.message || 'Lưu menu thất bại.');
+            notify.error(err?.message || 'Lưu menu thất bại.');
         } finally {
             setSaving(false);
         }
-    };
+    };;
 
     return (
         <AdminLayout title="Quản lý Menu đa cấp">
-            {message && (
-                <div className="mb-4 px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">
-                    {message}
-                </div>
-            )}
-            {error && (
-                <div className="mb-4 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
-                    {error}
-                </div>
-            )}
-
             <div className="grid lg:grid-cols-12 gap-6 items-start">
                 {/* Cột trái: Thêm mục vào menu */}
                 <aside className="lg:col-span-4 space-y-4 lg:sticky lg:top-6">

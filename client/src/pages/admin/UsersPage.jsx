@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { RefreshCw, UserPlus, Pencil, Lock, Unlock, X } from 'lucide-react';
 import AdminLayout from '../../layouts/AdminLayout';
 import { getStoredToken } from '../../store/authStore';
+import { notify } from '../../utils/notify';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:5000/api';
 
@@ -17,7 +18,6 @@ const ROLE_OPTIONS = [
   'ADVISORY_BOARD',
 ];
 
-// Ô trong sơ đồ: role = chức danh lãnh đạo, dept = đơn vị
 const node = (label, dept, role) => ({ label, dept, role });
 const TOP = [
   node('Hội đồng Sáng lập', 'BOARD', 'FOUNDING_COUNCIL'),
@@ -25,20 +25,29 @@ const TOP = [
   node('Hội đồng Khoa học & Đào tạo (Tư vấn)', 'ADVISORY', 'ADVISORY_BOARD'),
 ];
 const BRANCHES = [
-  { head: node('Phó Viện trưởng Quản trị', 'VP_ADMIN', 'VP_ADMIN'), units: [
-    node('P. Tổ chức - Hành chính', 'DEPT_HR_ADMIN'),
-    node('P. Tài chính Kế toán', 'DEPT_FINANCE'),
-  ] },
-  { head: node('Phó Viện trưởng Khoa học', 'VP_SCIENCE', 'VP_SCIENCE'), units: [
-    node('Nghiên cứu Giáo dục', 'DEPT_EDU_RESEARCH'),
-    node('Thông tin - Thư viện', 'DEPT_LIBRARY'),
-    node('Ban Khảo thí - Đánh giá', 'DEPT_TESTING'),
-  ] },
-  { head: node('Phó Viện trưởng Đào tạo - Phát triển', 'VP_TRAINING', 'VP_TRAINING'), units: [
-    node('TT Ngoại ngữ - Tư vấn du học', 'CENTER_LANG_ABROAD'),
-    node('↳ TT Đào tạo Kỹ năng nghề', 'CENTER_VOCATIONAL'),
-    node('TT Số hóa Dữ liệu', 'CENTER_DIGITIZATION'),
-  ] },
+  {
+    head: node('Phó Viện trưởng Quản trị', 'VP_ADMIN', 'VP_ADMIN'),
+    units: [
+      node('P. Tổ chức - Hành chính', 'DEPT_HR_ADMIN'),
+      node('P. Tài chính Kế toán', 'DEPT_FINANCE'),
+    ],
+  },
+  {
+    head: node('Phó Viện trưởng Khoa học', 'VP_SCIENCE', 'VP_SCIENCE'),
+    units: [
+      node('Nghiên cứu Giáo dục', 'DEPT_EDU_RESEARCH'),
+      node('Thông tin - Thư viện', 'DEPT_LIBRARY'),
+      node('Ban Khảo thí - Đánh giá', 'DEPT_TESTING'),
+    ],
+  },
+  {
+    head: node('Phó Viện trưởng Đào tạo - Phát triển', 'VP_TRAINING', 'VP_TRAINING'),
+    units: [
+      node('TT Ngoại ngữ - Tư vấn du học', 'CENTER_LANG_ABROAD'),
+      node('↳ TT Đào tạo Kỹ năng nghề', 'CENTER_VOCATIONAL'),
+      node('TT Số hóa Dữ liệu', 'CENTER_DIGITIZATION'),
+    ],
+  },
 ];
 const NODES = [...TOP, ...BRANCHES.flatMap((b) => [b.head, ...b.units])];
 const DEPT_OPTIONS = [...new Set(NODES.map((n) => n.dept))];
@@ -71,7 +80,6 @@ const STATUS = {
 
 const VP_BLOCK = { VP_ADMIN: 'Quản trị', VP_SCIENCE: 'Khoa học', VP_TRAINING: 'Đào tạo' };
 
-// Theo đúng postWorkflowService.js và canTrash ở server
 function logicOf(u) {
   const isDirector = u.roleCode === 'DIRECTOR';
   const block = VP_BLOCK[u.roleCode];
@@ -97,8 +105,6 @@ const EMPTY_CREATE = {
 export default function UsersPage() {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
 
   const [showCreate, setShowCreate] = useState(false);
   const [createForm, setCreateForm] = useState(EMPTY_CREATE);
@@ -166,12 +172,11 @@ export default function UsersPage() {
 
   const loadUsers = async () => {
     setLoading(true);
-    setError('');
     try {
       const data = await authFetch('/users?limit=500');
       setUsers(data?.data || []);
     } catch (err) {
-      setError(err?.message || 'Không tải được danh sách tài khoản.');
+      notify.error(err?.message || 'Không tải được danh sách tài khoản.');
     } finally {
       setLoading(false);
     }
@@ -188,8 +193,6 @@ export default function UsersPage() {
   const handleCreate = async (e) => {
     e.preventDefault();
     setSubmitting(true);
-    setError('');
-    setNotice('');
     try {
       const payload = {
         fullName: createForm.fullName.trim(),
@@ -204,12 +207,12 @@ export default function UsersPage() {
         method: 'POST',
         body: JSON.stringify(payload),
       });
-      setNotice(`Đã tạo tài khoản ${payload.email}.`);
+      notify.success(`Đã tạo tài khoản ${payload.email}.`);
       setCreateForm(EMPTY_CREATE);
       setShowCreate(false);
       await loadUsers();
     } catch (err) {
-      setError(err?.message || 'Tạo tài khoản thất bại.');
+      notify.error(err?.message || 'Tạo tài khoản thất bại.');
     } finally {
       setSubmitting(false);
     }
@@ -219,8 +222,6 @@ export default function UsersPage() {
     e.preventDefault();
     if (!editingUser) return;
     setSubmitting(true);
-    setError('');
-    setNotice('');
     try {
       await authFetch(`/users/${editingUser._id}`, {
         method: 'PATCH',
@@ -231,193 +232,179 @@ export default function UsersPage() {
           status: editingUser.status,
         }),
       });
-      setNotice(`Đã cập nhật ${editingUser.email}.`);
+      notify.success(`Đã cập nhật ${editingUser.email}.`);
       setEditingUser(null);
       await loadUsers();
     } catch (err) {
-      setError(err?.message || 'Cập nhật thất bại.');
+      notify.error(err?.message || 'Cập nhật thất bại.');
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleToggleLock = async (u) => {
-    setError('');
-    setNotice('');
     try {
       if (u.status === 'active') {
         await authFetch(`/users/${u._id}`, { method: 'DELETE' });
-        setNotice(`Đã khóa tài khoản ${u.email}.`);
+        notify.success(`Đã khóa tài khoản ${u.email}.`);
       } else {
         await authFetch(`/users/${u._id}`, {
           method: 'PATCH',
           body: JSON.stringify({ status: 'active' }),
         });
-        setNotice(`Đã mở khóa tài khoản ${u.email}.`);
+        notify.success(`Đã mở khóa tài khoản ${u.email}.`);
       }
       await loadUsers();
     } catch (err) {
-      setError(err?.message || 'Thao tác thất bại.');
+      notify.error(err?.message || 'Thao tác thất bại.');
     }
   };
 
   return (
     <AdminLayout title="Quản lý tài khoản & phân quyền RBAC">
-      {notice && (
-        <div className="mb-4 px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">
-          {notice}
-        </div>
-      )}
-      {error && (
-        <div className="mb-4 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
-          {error}
-        </div>
-      )}
-
       <div className="grid lg:grid-cols-[280px_minmax(0,1fr)] gap-4 items-start">
-      <aside className="bg-white rounded-2xl border border-slate-200 p-3 space-y-1">
-        <button
-          type="button"
-          onClick={() => setActiveNode(null)}
-          className={`w-full px-3 py-2 rounded-lg text-left text-sm font-bold ${
-            activeNode ? 'text-slate-800 hover:bg-slate-100' : 'bg-blue-700 text-white'
-          }`}
-        >
-          Tất cả tài khoản ({users.length})
-        </button>
-        <div className="border-t border-slate-100 pt-1">{TOP.map(nodeButton)}</div>
-        {BRANCHES.map((br) => (
-          <div key={br.head.label} className="border-t border-slate-100 pt-1">
-            {nodeButton(br.head)}
-            <div className="ml-4 border-l-2 border-blue-100 pl-1">{br.units.map(nodeButton)}</div>
-          </div>
-        ))}
-        {outside > 0 && (
-          <div className="text-xs text-amber-700 bg-amber-50 rounded-lg p-2">
-            {outside} tài khoản có mã đơn vị ngoài sơ đồ. Bấm Sửa để gán lại.
-          </div>
-        )}
-      </aside>
+        <aside className="bg-white rounded-2xl border border-slate-200 p-3 space-y-1">
+          <button
+            type="button"
+            onClick={() => setActiveNode(null)}
+            className={`w-full px-3 py-2 rounded-lg text-left text-sm font-bold ${
+              activeNode ? 'text-slate-800 hover:bg-slate-100' : 'bg-blue-700 text-white'
+            }`}
+          >
+            Tất cả tài khoản ({users.length})
+          </button>
+          <div className="border-t border-slate-100 pt-1">{TOP.map(nodeButton)}</div>
+          {BRANCHES.map((br) => (
+            <div key={br.head.label} className="border-t border-slate-100 pt-1">
+              {nodeButton(br.head)}
+              <div className="ml-4 border-l-2 border-blue-100 pl-1">{br.units.map(nodeButton)}</div>
+            </div>
+          ))}
+          {outside > 0 && (
+            <div className="text-xs text-amber-700 bg-amber-50 rounded-lg p-2">
+              {outside} tài khoản có mã đơn vị ngoài sơ đồ. Bấm Sửa để gán lại.
+            </div>
+          )}
+        </aside>
 
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
-          <div className="text-sm font-semibold text-slate-700">
-            {activeNode ? activeNode.label : 'Tất cả tài khoản'} ({shown.length})
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div className="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+            <div className="text-sm font-semibold text-slate-700">
+              {activeNode ? activeNode.label : 'Tất cả tài khoản'} ({shown.length})
+            </div>
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <input
+                value={keyword}
+                onChange={(e) => setKeyword(e.target.value)}
+                placeholder="Tìm tên hoặc email..."
+                className="px-3 py-1.5 border border-slate-300 rounded-lg text-sm"
+              />
+              <button
+                type="button"
+                onClick={loadUsers}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50 px-3 py-1.5 rounded-lg"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                Tải lại
+              </button>
+              <button
+                type="button"
+                onClick={openCreate}
+                className="inline-flex items-center gap-1.5 text-xs font-bold bg-blue-800 hover:bg-blue-700 text-white px-3.5 py-2 rounded-lg"
+              >
+                <UserPlus className="w-4 h-4" />
+                Tạo tài khoản
+              </button>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            <input
-              value={keyword}
-              onChange={(e) => setKeyword(e.target.value)}
-              placeholder="Tìm tên hoặc email..."
-              className="px-3 py-1.5 border border-slate-300 rounded-lg text-sm"
-            />
-            <button
-              type="button"
-              onClick={loadUsers}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50 px-3 py-1.5 rounded-lg"
-            >
-              <RefreshCw className="w-3.5 h-3.5" />
-              Tải lại
-            </button>
-            <button
-              type="button"
-              onClick={openCreate}
-              className="inline-flex items-center gap-1.5 text-xs font-bold bg-blue-800 hover:bg-blue-700 text-white px-3.5 py-2 rounded-lg"
-            >
-              <UserPlus className="w-4 h-4" />
-              Tạo tài khoản
-            </button>
-          </div>
-        </div>
 
-        {loading && <div className="p-6 text-sm text-slate-500">Đang tải dữ liệu...</div>}
+          {loading && <div className="p-6 text-sm text-slate-500">Đang tải dữ liệu...</div>}
 
-        {!loading && (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm text-left">
-              <thead className="bg-slate-50 text-slate-600 text-xs uppercase">
-                <tr>
-                  <th className="px-5 py-3">Tài khoản</th>
-                  <th className="px-5 py-3">Vai trò / Đơn vị</th>
-                  <th className="px-5 py-3">Trạng thái</th>
-                  <th className="px-5 py-3 text-right">Thao tác</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {shown.map((u) => (
-                  <tr key={u._id} className="hover:bg-slate-50">
-                    <td className="px-5 py-3">
-                      <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 shrink-0 rounded-full bg-blue-100 text-blue-800 font-bold flex items-center justify-center">
-                          {(u.fullName || '?').trim().split(/\s+/).pop().charAt(0).toUpperCase()}
-                        </div>
-                        <div>
-                          <div className="font-semibold text-slate-900">{u.fullName}</div>
-                          <div className="text-xs text-slate-500">{u.email}</div>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-5 py-3">
-                      <div className="font-medium text-blue-800">{roleName(u.roleCode)}</div>
-                      <div className="text-xs text-slate-500">{deptName(u.departmentCode)}</div>
-                    </td>
-                    <td className="px-5 py-3">
-                      <span
-                        className={`inline-block whitespace-nowrap px-2.5 py-0.5 rounded-full text-xs font-semibold ${STATUS[u.status]?.[1]}`}
-                      >
-                        {STATUS[u.status]?.[0] || u.status}
-                      </span>
-                    </td>
-                    <td className="px-5 py-3 text-right whitespace-nowrap space-x-1">
-                      <button
-                        type="button"
-                        onClick={() => setViewing(u)}
-                        className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-emerald-700 hover:bg-emerald-50"
-                      >
-                        Quyền
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setEditingUser({ ...u })}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-blue-700 hover:bg-blue-50"
-                      >
-                        <Pencil className="w-3.5 h-3.5" />
-                        Sửa
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleToggleLock(u)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-100"
-                        title={u.status === 'active' ? 'Khóa tài khoản' : 'Mở khóa'}
-                      >
-                        {u.status === 'active' ? (
-                          <>
-                            <Lock className="w-3.5 h-3.5 text-red-600" />
-                            Khóa
-                          </>
-                        ) : (
-                          <>
-                            <Unlock className="w-3.5 h-3.5 text-emerald-700" />
-                            Mở
-                          </>
-                        )}
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-                {shown.length === 0 && (
+          {!loading && (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm text-left">
+                <thead className="bg-slate-50 text-slate-600 text-xs uppercase">
                   <tr>
-                    <td colSpan={4} className="px-5 py-8 text-center text-slate-500">
-                      Không có tài khoản phù hợp.
-                    </td>
+                    <th className="px-5 py-3">Tài khoản</th>
+                    <th className="px-5 py-3">Vai trò / Đơn vị</th>
+                    <th className="px-5 py-3">Trạng thái</th>
+                    <th className="px-5 py-3 text-right">Thao tác</th>
                   </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {shown.map((u) => (
+                    <tr key={u._id} className="hover:bg-slate-50">
+                      <td className="px-5 py-3">
+                        <div className="flex items-center gap-3">
+                          <div className="w-9 h-9 shrink-0 rounded-full bg-blue-100 text-blue-800 font-bold flex items-center justify-center">
+                            {(u.fullName || '?').trim().split(/\s+/).pop().charAt(0).toUpperCase()}
+                          </div>
+                          <div>
+                            <div className="font-semibold text-slate-900">{u.fullName}</div>
+                            <div className="text-xs text-slate-500">{u.email}</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-5 py-3">
+                        <div className="font-medium text-blue-800">{roleName(u.roleCode)}</div>
+                        <div className="text-xs text-slate-500">{deptName(u.departmentCode)}</div>
+                      </td>
+                      <td className="px-5 py-3">
+                        <span
+                          className={`inline-block whitespace-nowrap px-2.5 py-0.5 rounded-full text-xs font-semibold ${STATUS[u.status]?.[1]}`}
+                        >
+                          {STATUS[u.status]?.[0] || u.status}
+                        </span>
+                      </td>
+                      <td className="px-5 py-3 text-right whitespace-nowrap space-x-1">
+                        <button
+                          type="button"
+                          onClick={() => setViewing(u)}
+                          className="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-emerald-700 hover:bg-emerald-50"
+                        >
+                          Quyền
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingUser({ ...u })}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-blue-700 hover:bg-blue-50"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                          Sửa
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleToggleLock(u)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                          title={u.status === 'active' ? 'Khóa tài khoản' : 'Mở khóa'}
+                        >
+                          {u.status === 'active' ? (
+                            <>
+                              <Lock className="w-3.5 h-3.5 text-red-600" />
+                              Khóa
+                            </>
+                          ) : (
+                            <>
+                              <Unlock className="w-3.5 h-3.5 text-emerald-700" />
+                              Mở
+                            </>
+                          )}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                  {shown.length === 0 && (
+                    <tr>
+                      <td colSpan={4} className="px-5 py-8 text-center text-slate-500">
+                        Không có tài khoản phù hợp.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
       </div>
 
       {viewing && (
@@ -456,7 +443,6 @@ export default function UsersPage() {
         </div>
       )}
 
-      {/* Modal tạo tài khoản */}
       {showCreate && (
         <div className="fixed inset-0 z-50 bg-slate-950/50 flex items-center justify-center p-4">
           <form
@@ -551,7 +537,6 @@ export default function UsersPage() {
         </div>
       )}
 
-      {/* Modal sửa tài khoản */}
       {editingUser && (
         <div className="fixed inset-0 z-50 bg-slate-950/50 flex items-center justify-center p-4">
           <form

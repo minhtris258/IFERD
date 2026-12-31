@@ -4,6 +4,7 @@ import { Save, Send, Upload, CheckCircle, Eye, ExternalLink } from 'lucide-react
 import AdminLayout from '../../layouts/AdminLayout';
 import { adminRequest, uploadMedia } from '../../api/adminClient';
 import RichTextEditor from '../../components/admin/RichTextEditor';
+import { notify } from '../../utils/notify';
 
 const DEFAULT_SUPPORTS = {
   title: true,
@@ -41,8 +42,6 @@ export default function PostEditorPage() {
   const canSubmit = ['draft', 'rejected'].includes(form.status);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [message, setMessage] = useState('');
-  const [error, setError] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -87,7 +86,7 @@ export default function PostEditorPage() {
           });
         })
         .catch((err) => {
-          if (active) setError(err.message);
+          if (active) notify.error(err?.message || 'Thao tác thất bại.');
         });
     }
 
@@ -121,14 +120,14 @@ export default function PostEditorPage() {
   const handleThumbUpload = async (files) => {
     if (!files?.length) return;
     setUploading(true);
-    setError('');
     try {
       const uploaded = await uploadMedia(files);
       if (uploaded[0]?.url) {
         setForm((prev) => ({ ...prev, thumbnailUrl: uploaded[0].url }));
+        notify.success('Đã tải ảnh đại diện.');
       }
     } catch (err) {
-      setError(err.message);
+      notify.error(err?.message || 'Tải ảnh thất bại.');
     } finally {
       setUploading(false);
     }
@@ -136,21 +135,20 @@ export default function PostEditorPage() {
 
   const handlePreview = async () => {
     if (!id) {
-      setError('Vui lòng lưu bản nháp trước khi xem trước.');
+      notify.warn('Vui lòng lưu bản nháp trước khi xem trước.');
       return;
     }
     setPreviewing(true);
-    setError('');
     try {
       const res = await adminRequest(`/admin/posts/${id}/preview-token`, { method: 'POST' });
       const url = res?.data?.url;
       if (url) {
         window.open(url, '_blank', 'noopener,noreferrer');
       } else {
-        setError('Không nhận được đường dẫn xem trước.');
+        notify.error('Không nhận được đường dẫn xem trước.');
       }
     } catch (err) {
-      setError(err.message || 'Không tạo được link xem trước.');
+      notify.error(err?.message || 'Không tạo được link xem trước.');
     } finally {
       setPreviewing(false);
     }
@@ -158,13 +156,11 @@ export default function PostEditorPage() {
 
   const savePost = async ({ autosave = false, workflowAction = '' } = {}) => {
     if (!form.title.trim()) {
-      setError('Vui lòng nhập tiêu đề bài viết.');
+      notify.warn('Vui lòng nhập tiêu đề bài viết.');
       return;
     }
 
     setSaving(true);
-    setError('');
-    setMessage('');
     let createdId = '';
     try {
       let currentId = id;
@@ -191,12 +187,11 @@ export default function PostEditorPage() {
         setForm((prev) => ({ ...prev, status: wf?.data?.status || prev.status }));
       }
 
-      setMessage(autosave ? 'Đã tự động lưu bản nháp.' : 'Đã lưu bài viết.');
+      notify.success(autosave ? 'Đã tự động lưu bản nháp.' : 'Đã lưu bài viết.');
     } catch (err) {
-      setError(err.message || 'Lưu bài viết thất bại.');
+      notify.error(err?.message || 'Lưu bài viết thất bại.');
     } finally {
       setSaving(false);
-      // Chuyển sang trang sửa kể cả khi workflow lỗi, để bấm lại không tạo bài trùng
       if (createdId) {
         navigate(`/admin/posts/${createdId}/edit`, { replace: true });
       }
@@ -211,17 +206,6 @@ export default function PostEditorPage() {
           : `Thêm ${currentType?.singularLabel || 'bài viết'} mới`
       }
     >
-      {message && (
-        <div className="mb-4 px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">
-          {message}
-        </div>
-      )}
-      {error && (
-        <div className="mb-4 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
-          {error}
-        </div>
-      )}
-
       <div className="grid lg:grid-cols-12 gap-6">
         <div className="lg:col-span-8 space-y-4">
           <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">

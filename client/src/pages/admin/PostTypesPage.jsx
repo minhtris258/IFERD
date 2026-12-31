@@ -3,6 +3,7 @@ import { Layers, Plus, Trash2, Eye, EyeOff } from 'lucide-react';
 import AdminLayout from '../../layouts/AdminLayout';
 import { adminRequest } from '../../api/adminClient';
 import { notifyPostTypesChanged } from '../../hooks/usePostTypes';
+import { notify } from '../../utils/notify';
 
 const SUPPORT_LABELS = [
   ['editor', 'Trình soạn thảo'],
@@ -35,15 +36,13 @@ export default function PostTypesPage() {
   const [items, setItems] = useState([]);
   const [form, setForm] = useState(EMPTY_FORM);
   const [editingId, setEditingId] = useState('');
-  const [message, setMessage] = useState('');
-  const [error, setError] = useState('');
 
-  const loadPostTypes = async () => {
+  const loadPostTypes = async (skipCache = false) => {
     try {
-      const res = await adminRequest('/admin/post-types');
+      const res = await adminRequest('/admin/post-types', { skipCache });
       setItems(res?.data || []);
     } catch (err) {
-      setError(err.message || 'Không tải được danh sách Post Type.');
+      notify.error(err?.message || 'Không tải được danh sách Post Type.');
     }
   };
 
@@ -58,64 +57,50 @@ export default function PostTypesPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError('');
-    setMessage('');
     try {
       if (editingId) {
         await adminRequest(`/admin/post-types/${editingId}`, { method: 'PATCH', body: form });
-        setMessage('Đã cập nhật Custom Post Type.');
+        notify.success('Đã cập nhật Custom Post Type.');
       } else {
         await adminRequest('/admin/post-types', { method: 'POST', body: form });
-        setMessage('Đã tạo Custom Post Type mới.');
+        notify.success('Đã tạo Custom Post Type mới.');
       }
       resetForm();
-      await loadPostTypes();
+      await loadPostTypes(true);
       notifyPostTypesChanged();
     } catch (err) {
-      setError(err.message || 'Lưu Custom Post Type thất bại.');
+      notify.error(err?.message || 'Lưu Custom Post Type thất bại.');
     }
   };
 
   const toggleActive = async (item) => {
-    setError('');
     try {
       await adminRequest(`/admin/post-types/${item._id}`, {
         method: 'PATCH',
         body: { isActive: !item.isActive },
       });
-      await loadPostTypes();
+      notify.success(item.isActive ? 'Đã tắt Post Type.' : 'Đã bật Post Type.');
+      await loadPostTypes(true);
       notifyPostTypesChanged();
     } catch (err) {
-      setError(err.message || 'Không thể đổi trạng thái Post Type.');
+      notify.error(err?.message || 'Không thể đổi trạng thái Post Type.');
     }
   };
 
   const handleDelete = async (id) => {
-    setError('');
-    setMessage('');
+    if (!window.confirm('Xóa Custom Post Type này?')) return;
     try {
       await adminRequest(`/admin/post-types/${id}`, { method: 'DELETE' });
-      setMessage('Đã xóa Custom Post Type.');
-      await loadPostTypes();
+      notify.success('Đã xóa Custom Post Type.');
+      await loadPostTypes(true);
       notifyPostTypesChanged();
     } catch (err) {
-      setError(err.message || 'Không thể xóa Post Type.');
+      notify.error(err?.message || 'Không thể xóa Post Type.');
     }
   };
 
   return (
     <AdminLayout title="Custom Post Types (kiểu WordPress)">
-      {message && (
-        <div className="mb-4 px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">
-          {message}
-        </div>
-      )}
-      {error && (
-        <div className="mb-4 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
-          {error}
-        </div>
-      )}
-
       <div className="grid lg:grid-cols-12 gap-6 items-start">
         <form
           onSubmit={handleSubmit}

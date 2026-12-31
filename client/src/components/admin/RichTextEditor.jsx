@@ -22,6 +22,7 @@ import {
   Eraser,
 } from 'lucide-react';
 import { uploadMedia } from '../../api/adminClient';
+import { notify } from '../../utils/notify';
 
 function transformSelectionText(mode) {
   const sel = window.getSelection();
@@ -105,7 +106,7 @@ export default function RichTextEditor({
       }
       syncHtml();
     } catch (err) {
-      window.alert(err?.message || 'Lỗi tải ảnh lên.');
+      notify.error(err?.message || 'Lỗi tải ảnh lên.', 'editor-upload-error');
     } finally {
       setUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = '';

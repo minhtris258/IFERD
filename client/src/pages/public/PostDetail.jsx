@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Calendar, Eye } from 'lucide-react';
 import PublicLayout from '../../layouts/PublicLayout';
 import { iferdApi } from '../../api/iferdClient';
+import { notify } from '../../utils/notify';
 
 export default function PostDetail() {
   const { slug } = useParams();
@@ -33,7 +34,9 @@ export default function PostDetail() {
       })
       .catch((err) => {
         if (!active) return;
-        setError(err?.message || 'Không tìm thấy bài viết.');
+        const msg = err?.message || 'Không tìm thấy bài viết.';
+        setError(msg);
+        notify.error(msg, `post-detail-${slug}`);
       })
       .finally(() => {
         if (active) setLoading(false);

@@ -6,7 +6,8 @@ import {
   Eye,
   EyeOff,
   LogIn,
-  AlertCircle,
+  ShieldCheck,
+  GraduationCap,
 } from 'lucide-react';
 
 export default function LoginCard({
@@ -14,7 +15,6 @@ export default function LoginCard({
   password,
   rememberMe,
   submitting,
-  error,
   onEmailChange,
   onPasswordChange,
   onRememberChange,
@@ -113,13 +113,6 @@ export default function LoginCard({
                 <span>Ghi nhớ đăng nhập</span>
               </label>
             </div>
-
-            {error && (
-              <div className="flex items-start gap-2 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl p-3">
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                <span>{error}</span>
-              </div>
-            )}
 
             <button
               type="submit"

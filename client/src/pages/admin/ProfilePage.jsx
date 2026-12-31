@@ -2,12 +2,11 @@ import { useEffect, useState } from 'react';
 import AdminLayout from '../../layouts/AdminLayout';
 import { adminRequest } from '../../api/adminClient';
 import { clearAuthSession } from '../../store/authStore';
+import { notify } from '../../utils/notify';
 
 export default function ProfilePage() {
   const [user, setUser] = useState(null);
   const [pw, setPw] = useState({ currentPassword: '', newPassword: '' });
-  const [message, setMessage] = useState('');
-  const [error, setError] = useState('');
 
   useEffect(() => {
     adminRequest('/auth/me')
@@ -17,33 +16,20 @@ export default function ProfilePage() {
 
   const handleChangePassword = async (e) => {
     e.preventDefault();
-    setError('');
-    setMessage('');
     try {
       await adminRequest('/auth/change-password', { method: 'POST', body: pw });
-      setMessage('Đổi mật khẩu thành công. Đang đăng xuất...');
+      notify.success('Đổi mật khẩu thành công. Đang đăng xuất...');
       setTimeout(() => {
         clearAuthSession();
         window.location.replace('/login');
       }, 1200);
     } catch (err) {
-      setError(err.message || 'Đổi mật khẩu thất bại.');
+      notify.error(err?.message || 'Đổi mật khẩu thất bại.');
     }
   };
 
   return (
     <AdminLayout title="Hồ sơ cá nhân & Đổi mật khẩu">
-      {message && (
-        <div className="mb-4 px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">
-          {message}
-        </div>
-      )}
-      {error && (
-        <div className="mb-4 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
-          {error}
-        </div>
-      )}
-
       <div className="grid md:grid-cols-2 gap-6">
         <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-2 text-sm shadow-sm">
           <h2 className="font-bold text-slate-900 mb-3">Thông tin tài khoản</h2>

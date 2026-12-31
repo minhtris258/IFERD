@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
+import { notify } from '../../utils/notify';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:5000/api';
 
@@ -28,7 +29,10 @@ export default function PreviewPage() {
         if (res?.data?.title) document.title = `[Preview] ${res.data.title}`;
       })
       .catch((err) => {
-        if (active) setError(err?.message || 'Lỗi xem trước.');
+        if (!active) return;
+        const msg = err?.message || 'Lỗi xem trước.';
+        setError(msg);
+        notify.error(msg, `preview-${safeKind}-${slug}`);
       });
 
     return () => {

@@ -24,8 +24,9 @@ import {
 } from 'lucide-react';
 import { clearAuthSession, getStoredToken, getStoredUser } from '../store/authStore';
 import { usePostTypes } from '../hooks/usePostTypes';
+import { notify } from '../utils/notify';
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:5000/api';
+const API_BASE = import.meta.env.VITE_API_BASE_URL;
 const COLLAPSE_STORAGE_KEY = 'iferd_admin_sidebar_collapsed';
 
 const NAV_GROUPS = [
@@ -271,6 +272,7 @@ export default function AdminLayout({ title, children }) {
       // vẫn xóa phiên cục bộ nếu mạng lỗi
     } finally {
       clearAuthSession();
+      notify.info('Đã đăng xuất.', 'auth-logout');
       navigate('/login', { replace: true });
     }
   };

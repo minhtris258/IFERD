@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import PublicLayout from '../../layouts/PublicLayout';
 import LoginCard from '../../components/auth/LoginCard';
+import { notify } from '../../utils/notify';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL;
 const REGISTER_ROUTE = '/dang-ky';
@@ -17,7 +18,6 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState('');
 
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -34,7 +34,6 @@ export default function LoginPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSubmitting(true);
-    setError('');
 
     try {
       const res = await fetch(`${API_BASE}/auth/login`, {
@@ -59,9 +58,13 @@ export default function LoginPage() {
         storage.setItem('iferd_user', JSON.stringify(data.user));
       }
 
+      notify.success('Đăng nhập thành công.', 'auth-login-success');
       navigate(from, { replace: true });
     } catch (err) {
-      setError(err?.message || 'Không thể kết nối máy chủ xác thực.');
+      notify.error(
+        err?.message || 'Không thể kết nối máy chủ xác thực.',
+        'auth-login-error'
+      );
     } finally {
       setSubmitting(false);
     }
@@ -87,7 +90,6 @@ export default function LoginPage() {
         password={password}
         rememberMe={rememberMe}
         submitting={submitting}
-        error={error}
         onEmailChange={setEmail}
         onPasswordChange={setPassword}
         onRememberChange={setRememberMe}

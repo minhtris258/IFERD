@@ -1,0 +1,129 @@
+.iferd-toast-container {
+  --toastify-toast-width: auto;
+  --toastify-toast-min-height: 0;
+  --toastify-font-family: inherit;
+  padding: 14px;
+  z-index: 9999;
+}
+
+.iferd-toast.Toastify__toast {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  max-width: min(440px, calc(100vw - 28px));
+  width: fit-content;
+  margin-left: auto;
+  margin-bottom: 10px;
+  padding: 10px 14px 12px;
+  border-radius: 14px;
+  background: #242424;
+  color: #f3f4f6;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  overflow: hidden;
+}
+
+.iferd-toast .Toastify__toast-body {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  flex: 0 1 auto;
+}
+
+.iferd-toast .Toastify__toast-icon {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+/* Thanh tiến trình mỏng ở đáy */
+.iferd-toast .Toastify__progress-bar--wrp {
+  height: 2.5px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.iferd-toast .Toastify__progress-bar {
+  height: 2.5px;
+  opacity: 0.95;
+}
+
+.iferd-toast--success .Toastify__progress-bar {
+  background: #22c55e;
+}
+
+.iferd-toast--error .Toastify__progress-bar {
+  background: #ef4444;
+}
+
+.iferd-toast--warn .Toastify__progress-bar {
+  background: #f59e0b;
+}
+
+.iferd-toast--info .Toastify__progress-bar {
+  background: #3b82f6;
+}
+
+.iferd-toast .iferd-toast-close.Toastify__close-button {
+  position: static;
+  align-self: center;
+  width: 24px;
+  height: 24px;
+  margin-left: 6px;
+  padding: 0;
+  opacity: 0.8;
+  color: #d1d5db;
+  background: transparent;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.iferd-toast .iferd-toast-close.Toastify__close-button:hover {
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+.iferd-toast--success .Toastify__toast-icon svg {
+  fill: #16a34a;
+  color: #14261a;
+}
+
+.iferd-toast--error .Toastify__toast-icon svg {
+  fill: #ef4444;
+  color: #2a1414;
+}
+
+.iferd-toast--warn .Toastify__toast-icon svg {
+  fill: #f59e0b;
+  color: #291e0a;
+}
+
+.iferd-toast--info .Toastify__toast-icon svg {
+  fill: #3b82f6;
+  color: #121e33;
+}
+
+@media (max-width: 640px) {
+  .iferd-toast-container {
+    left: 12px;
+    right: 12px;
+    padding: 0;
+  }
+
+  .iferd-toast.Toastify__toast {
+    max-width: 100%;
+    width: 100%;
+  }
+}

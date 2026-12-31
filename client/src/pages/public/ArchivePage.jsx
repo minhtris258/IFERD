@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import HeaderNav from '../../components/public/HeaderNav';
+import { notify } from '../../utils/notify';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:5000/api';
 
@@ -44,7 +45,10 @@ export default function ArchivePage({ type = 'post_type' }) {
         document.title = aRes?.meta?.title || slug || 'Lưu trữ';
       })
       .catch((err) => {
-        if (active) setError(err?.message || 'Không tải được danh sách lưu trữ.');
+        if (!active) return;
+        const msg = err?.message || 'Không tải được danh sách lưu trữ.';
+        setError(msg);
+        notify.error(msg, `archive-${type}-${slug}`);
       })
       .finally(() => {
         if (active) setLoading(false);

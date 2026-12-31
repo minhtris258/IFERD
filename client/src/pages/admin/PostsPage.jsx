@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { RefreshCw, Plus, Pencil, Eye, ExternalLink, Trash2, RotateCcw } from 'lucide-react';
 import AdminLayout from '../../layouts/AdminLayout';
 import { adminRequest } from '../../api/adminClient';
+import { notify } from '../../utils/notify';
 
 const STATUS_BADGE = {
   draft: 'bg-slate-100 text-slate-700',
@@ -16,25 +17,22 @@ const STATUS_BADGE = {
 export default function PostsPage() {
   const [searchParams] = useSearchParams();
   const postTypeFilter = (searchParams.get('postType') || '').trim();
-
   const isTrash = searchParams.get('trash') === '1';
 
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
 
-  const loadPosts = async () => {
+  const loadPosts = async (skipCache = false) => {
     setLoading(true);
-    setError('');
     try {
       const qs = new URLSearchParams({ limit: '30' });
       if (postTypeFilter) qs.set('postType', postTypeFilter);
       if (isTrash) qs.set('trash', '1');
 
-      const data = await adminRequest(`/admin/posts?${qs.toString()}`);
+      const data = await adminRequest(`/admin/posts?${qs.toString()}`, { skipCache });
       setPosts(data?.data || []);
     } catch (err) {
-      setError(err?.message || 'Không tải được danh sách bài viết.');
+      notify.error(err?.message || 'Không tải được danh sách bài viết.');
     } finally {
       setLoading(false);
     }
@@ -44,14 +42,14 @@ export default function PostsPage() {
     loadPosts();
   }, [postTypeFilter, isTrash]);
 
-  const runAction = async (path, method, confirmText) => {
+  const runAction = async (path, method, confirmText, successText = 'Thao tác thành công.') => {
     if (confirmText && !window.confirm(confirmText)) return;
-    setError('');
     try {
       await adminRequest(path, { method });
-      await loadPosts();
+      notify.success(successText);
+      await loadPosts(true);
     } catch (err) {
-      alert(err?.message || 'Thao tác thất bại.');
+      notify.error(err?.message || 'Thao tác thất bại.');
     }
   };
 
@@ -60,17 +58,16 @@ export default function PostsPage() {
   else trashParams.set('trash', '1');
 
   const openPreview = async (postId) => {
-    setError('');
     try {
       const res = await adminRequest(`/admin/posts/${postId}/preview-token`, { method: 'POST' });
       const url = res?.data?.url;
       if (url) {
         window.open(url, '_blank', 'noopener,noreferrer');
       } else {
-        setError('Không nhận được đường dẫn xem trước.');
+        notify.error('Không nhận được đường dẫn xem trước.');
       }
     } catch (err) {
-      setError(err?.message || 'Không tạo được link xem trước.');
+      notify.error(err?.message || 'Không tạo được link xem trước.');
     }
   };
 
@@ -109,7 +106,7 @@ export default function PostsPage() {
             </Link>
             <button
               type="button"
-              onClick={loadPosts}
+              onClick={() => loadPosts(true)}
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50 px-3 py-1.5 rounded-lg"
             >
               <RefreshCw className="w-3.5 h-3.5" />
@@ -126,9 +123,8 @@ export default function PostsPage() {
         </div>
 
         {loading && <div className="p-6 text-sm text-slate-500">Đang tải dữ liệu...</div>}
-        {!loading && error && <div className="p-6 text-sm text-red-600">{error}</div>}
 
-        {!loading && !error && (
+        {!loading && (
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left">
               <thead className="bg-slate-50 text-slate-600 text-xs uppercase">
@@ -166,7 +162,9 @@ export default function PostsPage() {
                         <>
                           <button
                             type="button"
-                            onClick={() => runAction(`/admin/posts/${p._id}/restore`, 'POST')}
+                            onClick={() =>
+                              runAction(`/admin/posts/${p._id}/restore`, 'POST', null, 'Đã khôi phục bài viết.')
+                            }
                             className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 px-2.5 py-1.5 rounded-lg"
                           >
                             <RotateCcw className="w-3.5 h-3.5" />
@@ -178,7 +176,8 @@ export default function PostsPage() {
                               runAction(
                                 `/admin/posts/${p._id}/permanent`,
                                 'DELETE',
-                                `Xoá vĩnh viễn "${p.title}"? Không thể khôi phục.`
+                                `Xoá vĩnh viễn "${p.title}"? Không thể khôi phục.`,
+                                'Đã xóa vĩnh viễn bài viết.'
                               )
                             }
                             className="inline-flex items-center gap-1 text-xs font-semibold text-red-700 hover:bg-red-50 px-2.5 py-1.5 rounded-lg"
@@ -222,7 +221,8 @@ export default function PostsPage() {
                               runAction(
                                 `/admin/posts/${p._id}`,
                                 'DELETE',
-                                `Chuyển "${p.title}" vào thùng rác?`
+                                `Chuyển "${p.title}" vào thùng rác?`,
+                                'Đã chuyển vào thùng rác.'
                               )
                             }
                             className="inline-flex items-center gap-1 text-xs font-semibold text-red-700 hover:bg-red-50 px-2 py-1.5 rounded-lg"
