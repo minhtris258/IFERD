@@ -19,9 +19,13 @@ import BlocksPage from '../pages/admin/BlocksPage';
 import AppearancePage from '../pages/admin/AppearancePage';
 import UsersPage from '../pages/admin/UsersPage';
 import AuditLogsPage from '../pages/admin/AuditLogsPage';
+<<<<<<< HEAD
+import RegisterPage from '../pages/auth/RegisterPage';
+=======
 import MenusPage from '../pages/admin/MenusPage';
 import ToolsPage from '../pages/admin/ToolsPage';
 import ProfilePage from '../pages/admin/ProfilePage';
+>>>>>>> d87e00a205b12627aeade1179d4ffdde29f910f4
 
 export default function AppRoutes() {
   return (
@@ -36,6 +40,8 @@ export default function AppRoutes() {
       <Route path="/preview/:kind/:slug" element={<PreviewPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/dang-nhap" element={<LoginPage />} />
+      <Route path="/register" element={<RegisterPage />} />
+      <Route path="/dang-ky" element={<RegisterPage />} />
 
       {/* Admin routes */}
       <Route path="/admin" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />

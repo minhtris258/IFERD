@@ -250,11 +250,11 @@ export default function HeaderNav({
       </div>
 
       <nav className="hidden lg:block bg-blue-800 text-white">
-        <div className="max-w-7xl mx-auto px-4 flex items-center text-sm font-medium">
-          <Link to="/" className="px-4 py-3 hover:bg-blue-700 transition inline-flex items-center gap-1.5">
+        <div className="max-w-7xl mx-auto px-4 flex items-center text-base font-medium gap-2">
+          <a href="#" className="px-4 py-3 hover:bg-blue-700 transition inline-flex items-center gap-1.5">
             <Home className="w-4 h-4" />
             Trang Chủ
-          </Link>
+          </a>
 
           {useCustomMenu ? (
             customTree.map((node) => {
