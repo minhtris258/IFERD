@@ -1,4 +1,4 @@
-import BlockPattern from '../models/BlockPattern.js';
+import BlockPattern from '../modules/content/models/BlockPattern.js';
 
 /**
  * Thay thế shortcode [block slug="..."] bằng HTML của Reusable Block đang hoạt động.

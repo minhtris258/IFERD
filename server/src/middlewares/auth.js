@@ -1,5 +1,5 @@
-import User from '../models/User.js';
-import { RolePermission } from '../models/RolePermission.js';
+import User from '../modules/auth/models/User.js';
+import { RolePermission } from '../modules/auth/models/RolePermission.js';
 import { verifyAccessToken } from '../utils/jwt.js';
 
 export async function authenticate(req, res, next) {
