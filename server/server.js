@@ -2,7 +2,7 @@ import 'dotenv/config';
 import { createServer } from 'http';
 import app from './src/index.js';
 import { connectDatabase } from './src/config/db.js';
-import { publishDuePosts } from './src/jobs/publishScheduledPosts.js';
+import { publishDuePosts } from './src/modules/content/jobs/publishScheduledPosts.js';
 
 const PORT = process.env.PORT || 5000;
 const MONGODB_URI = process.env.MONGODB_URI;
