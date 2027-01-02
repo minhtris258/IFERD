@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Home,
   ChevronDown,
@@ -9,7 +9,43 @@ import {
   X,
   LogIn,
   UserPlus,
+  LayoutDashboard,
+  FilePlus2,
+  FileText,
+  FileCode2,
+  Palette,
+  Users,
+  UserCog,
+  LogOut,
 } from 'lucide-react';
+import { clearAuthSession, getStoredToken, getStoredUser } from '../../store/authStore';
+import { notify } from '../../utils/notify';
+
+const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:5000/api';
+const SITE_SETTING_CACHE_KEY = 'iferd_site_setting_cache';
+const AUTH_CHANGE_EVENT = 'iferd-auth-change';
+
+const ROLE_LABELS = {
+  DIRECTOR: 'Viện trưởng',
+  FOUNDING_COUNCIL: 'Hội đồng Sáng lập',
+  VP_ADMIN: 'PVT Quản trị',
+  VP_SCIENCE: 'PVT Khoa học',
+  VP_TRAINING: 'PVT Đào tạo',
+  DEPT_HEAD: 'Trưởng đơn vị',
+  EDITOR: 'Biên tập viên',
+  STAFF: 'Nhân viên',
+  ADVISORY_BOARD: 'HĐ Khoa học',
+};
+
+const ACCOUNT_MENU_ITEMS = [
+  { to: '/admin', label: 'Bảng tin quản trị', icon: LayoutDashboard },
+  { to: '/admin/posts/new', label: 'Viết bài mới', icon: FilePlus2 },
+  { to: '/admin/posts', label: 'Quản lý bài viết', icon: FileText },
+  { to: '/admin/pages', label: 'Quản lý trang', icon: FileCode2 },
+  { to: '/admin/appearance', label: 'Logo & Giao diện', icon: Palette },
+  { to: '/admin/users', label: 'Tài khoản & RBAC', icon: Users },
+  { to: '/admin/profile', label: 'Hồ sơ cá nhân', icon: UserCog },
+];
 
 const NAV_GROUPS = [
   {
@@ -66,6 +102,36 @@ const NAV_GROUPS = [
 
 function isInternalRoute(url = '') {
   return url.startsWith('/') && !url.startsWith('//');
+}
+
+function readCachedSiteSetting() {
+  try {
+    const raw = localStorage.getItem(SITE_SETTING_CACHE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedSiteSetting(setting) {
+  if (!setting || typeof setting !== 'object') return;
+  try {
+    localStorage.setItem(SITE_SETTING_CACHE_KEY, JSON.stringify(setting));
+  } catch {
+    // bỏ qua nếu storage bị chặn
+  }
+}
+
+function readAuthSnapshot() {
+  const token = getStoredToken();
+  const user = getStoredUser();
+  return token || user ? { user, isAuthenticated: true } : { user: null, isAuthenticated: false };
+}
+
+export function notifyAuthChanged() {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(AUTH_CHANGE_EVENT));
+  }
 }
 
 function NavLinkItem({ url, target, className, children, onClick }) {
@@ -169,39 +235,118 @@ export default function HeaderNav({
   onSearchSubmit,
   onOpenRegister,
 }) {
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const menuRef = useRef(null);
+
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [logoBroken, setLogoBroken] = useState(false);
+  const [cachedSetting, setCachedSetting] = useState(() => readCachedSiteSetting());
+  const [auth, setAuth] = useState(() => readAuthSnapshot());
+
+  useEffect(() => {
+    const syncAuth = () => setAuth(readAuthSnapshot());
+    syncAuth();
+    window.addEventListener('storage', syncAuth);
+    window.addEventListener(AUTH_CHANGE_EVENT, syncAuth);
+    return () => {
+      window.removeEventListener('storage', syncAuth);
+      window.removeEventListener(AUTH_CHANGE_EVENT, syncAuth);
+    };
+  }, [pathname]);
+
+  useEffect(() => {
+    setAccountOpen(false);
+    setMobileOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!accountOpen) return;
+    const onDocClick = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target)) {
+        setAccountOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDocClick);
+    return () => document.removeEventListener('mousedown', onDocClick);
+  }, [accountOpen]);
+
+  useEffect(() => {
+    if (siteSetting && typeof siteSetting === 'object' && Object.keys(siteSetting).length > 0) {
+      setCachedSetting(siteSetting);
+      writeCachedSiteSetting(siteSetting);
+    }
+  }, [siteSetting]);
+
+  const effectiveSetting = siteSetting || cachedSetting || {};
 
   const customTree = useMemo(
-    () => buildMenuTree(siteSetting?.headerMenu || []),
-    [siteSetting?.headerMenu]
+    () => buildMenuTree(effectiveSetting?.headerMenu || []),
+    [effectiveSetting?.headerMenu]
   );
   const useCustomMenu = customTree.length > 0;
 
-  const logoUrl = siteSetting?.logo?.url || '';
-  const siteName = siteSetting?.siteName || 'IFERD';
-  const siteFullName = siteSetting?.siteFullName || 'Viện Nghiên cứu & Phát triển Giáo dục';
+  const logoUrl =
+    typeof effectiveSetting?.logo === 'string'
+      ? effectiveSetting.logo
+      : effectiveSetting?.logo?.url || '';
+  const siteName = effectiveSetting?.siteName || 'IFERD';
+  const siteFullName = effectiveSetting?.siteFullName || 'Viện Nghiên cứu & Phát triển Giáo dục';
+  const showBrandText = effectiveSetting?.showBrandText !== false;
+
+  useEffect(() => {
+    setLogoBroken(false);
+  }, [logoUrl]);
+
+  const userName = auth.user?.fullName || auth.user?.email || 'Tài khoản';
+  const userRole = ROLE_LABELS[auth.user?.roleCode] || auth.user?.roleCode || 'Thành viên';
+  const userInitial = userName.trim().split(/\s+/).pop().charAt(0).toUpperCase() || 'U';
+
+  const handleLogout = async () => {
+    setAccountOpen(false);
+    const token = getStoredToken();
+    try {
+      await fetch(`${API_BASE}/auth/logout`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+    } catch {
+      // vẫn xóa phiên cục bộ nếu mạng lỗi
+    } finally {
+      clearAuthSession();
+      notifyAuthChanged();
+      setAuth({ user: null, isAuthenticated: false });
+      notify.info('Đã đăng xuất.', 'auth-logout');
+      navigate('/login', { replace: true });
+    }
+  };
 
   return (
     <header className="bg-white shadow-sm sticky top-0 z-40">
       <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
         <Link to="/" className="flex items-center gap-2.5 shrink-0">
-          {logoUrl ? (
+          {logoUrl && !logoBroken ? (
             <img
               src={logoUrl}
               alt={siteName}
-              className="h-10 w-auto max-w-[140px] object-contain"
+              onError={() => setLogoBroken(true)}
+              className="h-10 w-auto max-w-[180px] object-contain"
             />
           ) : (
             <div className="w-10 h-10 rounded-full bg-blue-700 text-white font-bold flex items-center justify-center text-sm">
               IF
             </div>
           )}
-          <div className="leading-tight">
-            <div className="font-extrabold text-slate-900 text-lg tracking-wide">{siteName}</div>
-            <div className="text-[11px] text-slate-500 hidden sm:block">
-              {siteFullName}
+          {showBrandText && (
+            <div className="leading-tight">
+              <div className="font-extrabold text-slate-900 text-lg tracking-wide">{siteName}</div>
+              <div className="text-[11px] text-slate-500 hidden sm:block">
+                {siteFullName}
+              </div>
             </div>
-          </div>
+          )}
         </Link>
 
         <div className="flex items-center gap-2">
@@ -221,22 +366,78 @@ export default function HeaderNav({
             </button>
           </form>
 
-          <button
-            type="button"
-            onClick={onOpenRegister}
-            className="hidden sm:inline-flex items-center gap-1.5 bg-amber-500 hover:bg-amber-600 text-slate-900 font-semibold text-sm px-4 py-2 rounded-full transition"
-          >
-            <UserPlus className="w-4 h-4" />
-            Đăng ký tư vấn
-          </button>
+          {auth.isAuthenticated ? (
+            <div className="relative" ref={menuRef}>
+              <button
+                type="button"
+                onClick={() => setAccountOpen((prev) => !prev)}
+                aria-expanded={accountOpen}
+                className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 hover:bg-slate-100 pl-1.5 pr-3 py-1 text-left transition"
+              >
+                <span className="w-8 h-8 rounded-full bg-blue-700 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                  {userInitial}
+                </span>
+                <span className="leading-tight max-w-[150px] truncate">
+                  <span className="block text-xs font-bold text-slate-900 truncate">{userName}</span>
+                  <span className="block text-[10px] text-slate-500 truncate">{userRole}</span>
+                </span>
+                <ChevronDown className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+              </button>
 
-          <Link
-            to="/login"
-            className="inline-flex items-center gap-1.5 border border-blue-700 text-blue-700 hover:bg-blue-700 hover:text-white font-semibold text-sm px-4 py-2 rounded-full transition"
-          >
-            <LogIn className="w-4 h-4" />
-            Đăng nhập
-          </Link>
+              {accountOpen && (
+                <div className="absolute right-0 mt-2 w-64 rounded-2xl border border-slate-200 bg-white shadow-xl py-2 z-50">
+                  <div className="px-4 py-2 border-b border-slate-100">
+                    <div className="text-xs font-bold text-slate-900 truncate">{userName}</div>
+                    <div className="text-[11px] text-slate-500 truncate">
+                      {auth.user?.email || userRole}
+                    </div>
+                  </div>
+                  <div className="py-1">
+                    {ACCOUNT_MENU_ITEMS.map(({ to, label, icon: Icon }) => (
+                      <Link
+                        key={to}
+                        to={to}
+                        onClick={() => setAccountOpen(false)}
+                        className="flex items-center gap-2.5 px-4 py-2 text-sm text-slate-700 hover:bg-blue-50 hover:text-blue-700"
+                      >
+                        <Icon className="w-4 h-4 shrink-0" />
+                        <span>{label}</span>
+                      </Link>
+                    ))}
+                  </div>
+                  <div className="border-t border-slate-100 pt-1">
+                    <button
+                      type="button"
+                      onClick={handleLogout}
+                      className="flex w-full items-center gap-2.5 px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50"
+                    >
+                      <LogOut className="w-4 h-4 shrink-0" />
+                      <span>Đăng xuất</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={onOpenRegister}
+                className="hidden sm:inline-flex items-center gap-1.5 bg-amber-500 hover:bg-amber-600 text-slate-900 font-semibold text-sm px-4 py-2 rounded-full transition"
+              >
+                <UserPlus className="w-4 h-4" />
+                Đăng ký tư vấn
+              </button>
+
+              <Link
+                to="/login"
+                className="inline-flex items-center gap-1.5 border border-blue-700 text-blue-700 hover:bg-blue-700 hover:text-white font-semibold text-sm px-4 py-2 rounded-full transition"
+              >
+                <LogIn className="w-4 h-4" />
+                Đăng nhập
+              </Link>
+            </>
+          )}
 
           <button
             type="button"
@@ -251,10 +452,10 @@ export default function HeaderNav({
 
       <nav className="hidden lg:block bg-blue-800 text-white">
         <div className="max-w-7xl mx-auto px-4 flex items-center text-base font-medium gap-2">
-          <a href="#" className="px-4 py-3 hover:bg-blue-700 transition inline-flex items-center gap-1.5">
+          <Link to="/" className="px-4 py-3 hover:bg-blue-700 transition inline-flex items-center gap-1.5">
             <Home className="w-4 h-4" />
             Trang Chủ
-          </a>
+          </Link>
 
           {useCustomMenu ? (
             customTree.map((node) => {
@@ -307,6 +508,29 @@ export default function HeaderNav({
 
       {mobileOpen && (
         <div className="lg:hidden bg-slate-900 text-white px-4 py-3 space-y-2 text-sm">
+          {auth.isAuthenticated && (
+            <div className="pb-2 mb-2 border-b border-white/15 space-y-1">
+              <div className="text-xs font-bold text-amber-300">{userName}</div>
+              {ACCOUNT_MENU_ITEMS.map(({ to, label }) => (
+                <Link
+                  key={to}
+                  to={to}
+                  onClick={() => setMobileOpen(false)}
+                  className="block py-1 text-slate-200 hover:text-amber-300"
+                >
+                  {label}
+                </Link>
+              ))}
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="block py-1 text-red-300 hover:text-red-200"
+              >
+                Đăng xuất
+              </button>
+            </div>
+          )}
+
           {useCustomMenu ? (
             <MobileMenuTree items={customTree} onClose={() => setMobileOpen(false)} />
           ) : (

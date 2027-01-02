@@ -2,7 +2,10 @@ import { useEffect, useState } from 'react';
 import PublicLayout from '../../layouts/PublicLayout';
 import HeroSlider from '../../components/public/home/HeroSlider';
 import NewsTicker from '../../components/public/home/NewsTicker';
-import EducationTrainingSection from '../../components/public/home/EducationTrainingSection';
+import LanguageTrainingSection from '../../components/public/home/LanguageTrainingSection';
+import StudyAbroadSection from '../../components/public/home/StudyAbroadSection';
+import VocationalCenterSection from '../../components/public/home/VocationalCenterSection';
+import HeroSection from '../../components/public/home/HeroSection'
 import NewsSection from '../../components/public/home/NewsSection';
 import FieldsSection from '../../components/public/home/FieldsSection';
 import UnitsSection from '../../components/public/home/UnitsSection';
@@ -46,25 +49,30 @@ export default function Home() {
       .catch(() => {});
   };
 
+  const openRegister = () => setIsRegisterOpen(true);
+
   return (
     <PublicLayout
       searchQuery={searchQuery}
       onSearchChange={setSearchQuery}
       onSearchSubmit={handleSearchSubmit}
       isRegisterOpen={isRegisterOpen}
-      onOpenRegister={() => setIsRegisterOpen(true)}
+      onOpenRegister={openRegister}
       onCloseRegister={() => setIsRegisterOpen(false)}
     >
-      <HeroSlider onOpenRegister={() => setIsRegisterOpen(true)} />
+      {/* <HeroSlider onOpenRegister={openRegister} /> */}
+      <HeroSection  />
       <NewsTicker />
       <NewsSection posts={posts} loading={loading} />
       <FieldsSection />
       <PartnersMarquee />
       <UnitsSection departments={departments} />
-      <EducationTrainingSection />
+      <LanguageTrainingSection onOpenRegister={openRegister} />
+      <StudyAbroadSection onOpenRegister={openRegister} />
+      <VocationalCenterSection onOpenRegister={openRegister} />
       <DigitalLibrarySection />
-      <TrainingSection onOpenRegister={() => setIsRegisterOpen(true)} />
-      <LmsSection onOpenRegister={() => setIsRegisterOpen(true)} />
+      <TrainingSection onOpenRegister={openRegister} />
+      <LmsSection onOpenRegister={openRegister} />
       <CooperationSection />
       <ContactSection />
     </PublicLayout>

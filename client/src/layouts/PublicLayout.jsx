@@ -18,7 +18,7 @@ export default function PublicLayout({
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 font-sans antialiased flex flex-col">
-      <TopBar siteSetting={siteSetting} />
+      {/* <TopBar siteSetting={siteSetting} /> */}
       <HeaderNav
         siteSetting={siteSetting}
         searchQuery={searchQuery}

@@ -1,26 +1,46 @@
 import { useState } from 'react';
 import {
   Microscope,
-  GraduationCap,
-  Lightbulb,
-  Handshake,
+  Languages,
+  PlaneTakeoff,
   Cpu,
-  Globe,
-  Database,
-  Puzzle,
+  BookOpenText,
+  Briefcase,
   ChevronDown,
   ChevronUp,
 } from 'lucide-react';
 
 const FIELDS = [
-  { Icon: Microscope, title: 'Nghiên cứu khoa học & Giáo dục', desc: 'Nghiên cứu lý luận, thực tiễn và ứng dụng khoa học giáo dục.' },
-  { Icon: GraduationCap, title: 'Đào tạo', desc: 'Phát triển các chương trình đào tạo và chia sẻ tri thức.' },
-  { Icon: Lightbulb, title: 'Đổi mới', desc: 'Khuyến khích sáng kiến và các mô hình giáo dục mới.' },
-  { Icon: Handshake, title: 'Kết nối', desc: 'Kết nối chuyên gia, tổ chức và cộng đồng.' },
-  { Icon: Cpu, title: 'Thông tin khoa học và công nghệ', desc: 'Tra cứu, chỉ dẫn thông tin khoa học và công nghệ.' },
-  { Icon: Globe, title: 'Ngôn ngữ và tư vấn du học', desc: 'Đào tạo ngoại ngữ, tư vấn cơ hội học tập quốc tế.' },
-  { Icon: Database, title: 'Số hóa dữ liệu giáo dục', desc: 'Số hóa tài liệu, phát triển dữ liệu và công nghệ giáo dục.' },
-  { Icon: Puzzle, title: 'Giáo dục hòa nhập và mầm non', desc: 'Hỗ trợ giáo dục hòa nhập và mầm non thực nghiệm.' },
+  {
+    Icon: Microscope,
+    title: 'Nghiên cứu khoa học giáo dục',
+    desc: 'Nghiên cứu lý luận, thực tiễn và ứng dụng khoa học giáo dục.',
+  },
+  {
+    Icon: Languages,
+    title: 'Đào tạo ngôn ngữ',
+    desc: 'Xây dựng chương trình và giảng dạy ngoại ngữ đáp ứng chuẩn quốc tế.',
+  },
+  {
+    Icon: PlaneTakeoff,
+    title: 'Tư vấn du học',
+    desc: 'Định hướng, kết nối và hỗ trợ cơ hội học tập tại nước ngoài.',
+  },
+  {
+    Icon: Cpu,
+    title: 'Thông tin khoa học và công nghệ',
+    desc: 'Tra cứu, tổng hợp và chỉ dẫn thông tin khoa học và công nghệ.',
+  },
+  {
+    Icon: BookOpenText,
+    title: 'Tạp chí điện tử',
+    desc: 'Xuất bản, lưu trữ và phổ biến các công bố, bài viết chuyên ngành.',
+  },
+  {
+    Icon: Briefcase,
+    title: 'Giáo dục nghề nghiệp',
+    desc: 'Đào tạo kỹ năng nghề, nâng cao năng lực thực hành cho người học.',
+  },
 ];
 
 const MOBILE_INITIAL_COUNT = 4;
@@ -40,7 +60,7 @@ export default function FieldsSection() {
           </h2>
         </div>
 
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {FIELDS.map(({ Icon, title, desc }, idx) => {
             const hiddenOnMobile = !showAllMobile && idx >= MOBILE_INITIAL_COUNT;
 
